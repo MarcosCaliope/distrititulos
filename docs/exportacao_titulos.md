@@ -48,7 +48,9 @@ mais, a linha de detalhe não é escrita — mas o título ainda entra nas conta
 (mesmo comportamento do legado, preservado).
 
 Título **avulso**: a linha de detalhe é montada direto de `cad_titulos`/`cad_devedor`, sem
-nenhuma linha original pra reler.
+nenhuma linha original pra reler. O campo sacador/credor usa `cad_titulos.sacador` e, quando
+vazio, o `cedente`. Na prática é sempre o cedente: nenhum dos 7.680 avulsos distribuídos de
+06/2025 a 08/2026 (último dado da base) tem `sacador` preenchido.
 
 ### Mudanças deliberadas em relação ao legado
 

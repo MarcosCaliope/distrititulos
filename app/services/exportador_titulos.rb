@@ -434,7 +434,9 @@ class ExportadorTitulos
     linha = +"1000"
     linha << "123456789012345"
     linha << campo_string(texto(titulo.cedente), 45)
-    linha << campo_string(texto(titulo.cedente), 45) # cad_titulos não tem coluna "sacador" — legado sempre caía no fallback pro cedente aqui
+    # Sacador/credor: títulos avulsos não costumam ter cad_titulos.sacador preenchido, por isso
+    # o cedente é a reserva (era o que o legado acabava gravando aqui).
+    linha << campo_string(texto(titulo.sacador.presence || titulo.cedente), 45)
     linha << campo_numerico(titulo.sdocsacador.presence || "0", 14)
     linha << campo_string(texto(titulo.sendsacador) || " ", 45)
     linha << campo_numerico(limpa_numero(titulo.scepsacador.presence || "60000000"), 8)

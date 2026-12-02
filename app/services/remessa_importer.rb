@@ -245,6 +245,7 @@ class RemessaImporter
       devedor: devedor.nome,
       protocolo: protocolo,
       cedente: campo(linha, 20, 45).strip,
+      sacador: campo(linha, 65, 45).strip,
       icodirregularidade: criticas[:icodirreg],
       snomearquivotexto: @filename,
       stipoocorrencia: criticas[:stipoocorrencia],

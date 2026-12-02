@@ -111,7 +111,7 @@ ambos.
 
 - **Linha titular**: garante o devedor em `cad_devedor` (cria se não existir, atualiza
   `sbairro` se já existir), gera `protocolo` novo via `nextval('seq_protocolo')` e insere em
-  `cad_titulos`.
+  `cad_titulos`, incluindo `cedente` (posição 20) e `sacador` (posição 65), como o VB6 grava.
 - **Linha solidária**: reaproveita o `protocolo` da última linha titular do mesmo arquivo e
   insere em `tbldevedorsolidario`. Não passa por nenhuma crítica (só a linha titular, posição
   297 = `"1"`, é validada) e por isso nunca marca o título principal como irregular.
