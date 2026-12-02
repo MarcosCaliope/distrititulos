@@ -77,6 +77,7 @@ detalhes de configuração deste ambiente específico.
 - `docs/integracao_siac.md` — análise das bases Access do SIAC Distribuição
   (`distrititulos.mdb` e as de outras empresas) para importá-las neste app: mapeamento de
   tabelas, problemas nos dados e plano de carga.
+- `docs/importacao_tabelas.md` — importação de tabelas da `central` e dos `.mdb` do SIAC.
 - `docs/exportacao_titulos.md` — geração dos arquivos de exportação por cartório ×
   apresentante, registro em `tblarquivos` e envio por e-mail aos cartórios.
 

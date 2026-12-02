@@ -36,6 +36,7 @@ Rails.application.routes.draw do
       delete :cancel
     end
   end
+  resources :importacao_tabelas, only: %i[new create show]
   resources :distribuicoes, only: %i[new create] do
     collection do
       get :desfazer

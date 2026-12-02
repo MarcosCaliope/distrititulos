@@ -40,6 +40,11 @@ Processos (the actual business workflow):
   `active_record_encryption`, generated with `bin/rails db:encryption:init` — not from static
   Rails config). E-mails are sent with `deliver_later` (see "Background jobs" below).
   See `docs/exportacao_titulos.md`.
+- **Importar tabelas** (`/importacao_tabelas`) — imports one table chosen from either legacy
+  base: from `central` (read-only `CentralLegadoRecord`), only rows missing here by primary key,
+  then advances the table's sequences; from a SIAC `.mdb` (via `mdbtools`, path restricted to
+  `SIAC_DADOS_DIR`), a raw copy into staging tables in a `siac` schema that the import creates
+  itself, outside `db/schema.rb`. Runs as `ImportacaoTabelaJob`. See `docs/importacao_tabelas.md`.
 
 When adding a model for one of the still-unmapped legacy tables, follow the pattern in
 `app/models/*.rb`: set `self.table_name` and `self.primary_key` explicitly. Composite primary

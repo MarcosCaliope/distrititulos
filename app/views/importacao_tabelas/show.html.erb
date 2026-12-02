@@ -1,0 +1,17 @@
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="mb-0">Importação de <%= @state[:descricao] %></h1>
+  <%= link_to "Nova importação", new_importacao_tabela_path, class: "btn btn-outline-secondary" %>
+</div>
+
+<%= turbo_stream_from @progresso.stream_name %>
+
+<%= render "progress", state: @state %>
+
+<div class="card">
+  <div class="card-header">Log da importação</div>
+  <div id="importacao_tabela_log" class="card-body" style="white-space: pre-wrap;">
+    <% @state[:log].each do |mensagem| %>
+      <%= render "log_line", mensagem: mensagem %>
+    <% end %>
+  </div>
+</div>

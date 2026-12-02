@@ -1,0 +1,58 @@
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="mb-0">Importar tabelas</h1>
+</div>
+
+<p class="text-muted">
+  Importa uma tabela de uma das bases legadas para esta base. Da <strong>central</strong>, entram
+  só os registros que ainda não existem aqui (pela chave primária); nada existente é alterado.
+  Do <strong>SIAC (.mdb)</strong>, a tabela é copiada como está para uma tabela de staging no
+  schema <code>siac</code>, sem converter para as tabelas do app.
+</p>
+
+<%= form_with url: new_importacao_tabela_path, method: :get, class: "row g-2 align-items-end mb-4" do %>
+  <div class="col-auto">
+    <%= label_tag :origem, "Base de origem", class: "form-label" %>
+    <%= select_tag :origem, options_for_select(ImportacaoTabelasController::ORIGENS.invert, @origem), class: "form-select" %>
+  </div>
+
+  <div class="col">
+    <%= label_tag :caminho, "Arquivo .mdb no servidor", class: "form-label" %>
+    <%= text_field_tag :caminho, @caminho, class: "form-control" %>
+    <div class="form-text">Só é usado quando a origem é o SIAC. Precisa estar dentro de <code><%= LeitorMdb.diretorio_permitido %></code>.</div>
+  </div>
+
+  <div class="col-auto">
+    <%= submit_tag "Listar tabelas", name: nil, class: "btn btn-outline-primary" %>
+  </div>
+<% end %>
+
+<% if @erro %>
+  <div class="alert alert-danger"><%= @erro %></div>
+<% end %>
+
+<% if @tabelas.any? %>
+  <%= form_with url: importacao_tabelas_path, method: :post, class: "row g-2 align-items-end" do %>
+    <%= hidden_field_tag :origem, @origem %>
+    <%= hidden_field_tag :caminho, @caminho if @origem == "mdb" %>
+
+    <div class="col-auto">
+      <%= label_tag :tabela, "Tabela (#{ImportacaoTabelasController::ORIGENS[@origem]})", class: "form-label" %>
+      <%= select_tag :tabela,
+            options_for_select(@tabelas.map { |t| [ t[:rotulo], t[:nome] ] }, @tabela),
+            include_blank: "Escolha...", class: "form-select" %>
+    </div>
+
+    <div class="col-auto">
+      <% confirmacao = @origem == "mdb" ? "Confirma a cópia desta tabela do .mdb para o staging? As linhas já importadas deste mesmo arquivo serão substituídas." : "Confirma a importação dos registros que faltam desta tabela a partir da central?" %>
+      <%= submit_tag "Importar", class: "btn btn-primary", data: { turbo_confirm: confirmacao } %>
+    </div>
+  <% end %>
+
+  <% if @sem_chave.any? %>
+    <p class="text-muted mt-3">
+      Fora da lista por não terem chave primária: <%= @sem_chave.join(", ") %>.
+    </p>
+  <% end %>
+<% elsif @erro.nil? %>
+  <p class="text-muted">Nenhuma tabela encontrada.</p>
+<% end %>
