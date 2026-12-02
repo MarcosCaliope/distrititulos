@@ -107,6 +107,13 @@ The backends differ by environment:
   `CENTRAL_DB_PORT`, `CENTRAL_DB_USER`, `CENTRAL_DB_PASSWORD`), loaded from a local
   `.env.development` (not versioned, via `dotenv-rails`), with `CENTRAL_DB_NAME` defaulting to
   `distrititulos` — there's no hardcoded local dev database name (`config/database.yml`).
+- The `distrititulos` database is a **copy** of the legacy `central` database (its data stops
+  at 27/08/2026), since extended by this app: `cad_apresenta.scodcompensacao` and other
+  columns, the `irregularidades` table, the `distribuidor` schema. `central` still exists on
+  the same server, is still written by the VB6 system and used by the `distribuicao` app, and
+  lacks those additions — never point this app at it (`CENTRAL_DB_NAME=central`): importação
+  and exportação would break, and writes would land in live legacy data. Títulos the VB6
+  recorded in `central` after the copy are not in `distrititulos`.
 - Test database name is fixed: `distrititulos_test`.
 - Data-only maintenance done directly on the database (not expressible as a versioned
   migration, since there are none) is logged in `docs/manutencao_dados.md` — check it before

@@ -15,6 +15,11 @@ O banco também contém um schema separado (`distribuidor`) pertencente a **outr
 Rails independente que roda no mesmo Postgres — esta aplicação não usa esse schema (exceto
 por uma cópia pontual e única de dados de referência, ver `docs/manutencao_dados.md`).
 
+Em desenvolvimento, o app usa a base `distrititulos`, uma cópia da `central` (a base do VB6)
+com dados até 27/08/2026 e as colunas e tabelas que este app acrescentou. A `central` continua
+em uso pelo VB6 e pelo app `distribuicao` e não tem esses acréscimos, então o app não deve ser
+apontado para ela.
+
 ## Funcionalidades
 
 ### Cadastros (dados de referência)
