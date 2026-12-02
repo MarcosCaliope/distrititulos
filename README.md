@@ -18,9 +18,11 @@ por uma cópia pontual e única de dados de referência, ver `docs/manutencao_da
 ## Funcionalidades
 
 ### Cadastros (dados de referência)
-Apresentantes, Bancos, Devedores, Devedores solidários, Distribuidores, Espécies, Faixas,
-Protestos, Tipos de documento, Tipos de título, Atos, Feriados, Irregularidades — CRUD
-padrão (listar com busca, ver, criar, editar, remover) para cada um.
+Apresentantes, Bancos, Devedores, Devedores solidários, Distribuidores, Empresas, Espécies,
+Faixas, Protestos, Tipos de documento, Tipos de título, Atos, Feriados, Irregularidades —
+CRUD padrão (listar com busca, ver, criar, editar, remover) para cada um. Empresas
+(`cad_empresa`) tem uma única linha, com os dados do próprio cartório (endereço, CNPJ,
+município) e a configuração SMTP usada no envio da exportação.
 
 ### Processos
 - **Títulos** — a tabela central do sistema (títulos levados a protesto). Busca por
@@ -35,6 +37,11 @@ padrão (listar com busca, ver, criar, editar, remover) para cada um.
 - **Distribuição de títulos** — porta do processo de sorteio de cartório/distribuidor do
   sistema legado (sorteia entre os títulos recebidos numa data e regrava o protocolo de
   cada um), com uma ação de desfazer. Detalhes completos em `docs/distribuicao_titulos.md`.
+- **Exportação de títulos** — porta do processo de exportação do sistema legado (para uma
+  data de distribuição, gera um arquivo de remessa de largura fixa por cartório de protesto ×
+  apresentante, opcionalmente dividido em vários arquivos, registra cada arquivo em
+  `tblarquivos` e envia os arquivos por e-mail aos cartórios). Detalhes completos em
+  `docs/exportacao_titulos.md`.
 
 ## Rodando localmente
 
@@ -54,12 +61,16 @@ detalhes de configuração deste ambiente específico.
 - `CLAUDE.md` — arquitetura e comandos, voltado para trabalhar no código (humano ou agente).
 - `docs/importacao_remessas.md` — layout do arquivo de remessa, regras de validação e o que
   é gravado em cada tabela.
+- `docs/validacoes_importacao_remessas.md` — lista completa e ordenada das validações da
+  importação de remessa (estruturais e por título) e dos códigos de irregularidade.
 - `docs/manutencao_dados.md` — operações de manutenção de dados executadas diretamente no
   banco (fora do controle de versão).
 - `docs/devedores_solidarios_no_titulo.md` — gestão de devedores solidários a partir da
   página do título e o rótulo "Dev.Sol." na listagem de títulos.
 - `docs/distribuicao_titulos.md` — sorteio de cartório/distribuidor para títulos recebidos,
   a grade de sorteio (`tbldistribuicao`) e o desfazer.
+- `docs/exportacao_titulos.md` — geração dos arquivos de exportação por cartório ×
+  apresentante, registro em `tblarquivos` e envio por e-mail aos cartórios.
 
 ## Notas de performance
 

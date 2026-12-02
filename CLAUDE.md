@@ -38,7 +38,7 @@ Processos (the actual business workflow):
   SMTP settings read from `cad_empresa` — `ssmtphost`/`ssmtpusuario`/`ssmtpsenha`/etc.,
   `ssmtpsenha` encrypted at rest via Active Record Encryption, keys in Rails credentials under
   `active_record_encryption`, generated with `bin/rails db:encryption:init` — not from static
-  Rails config). E-mails are sent with `deliver_later`, so they need `bin/jobs` running.
+  Rails config). E-mails are sent with `deliver_later` (see "Background jobs" below).
   See `docs/exportacao_titulos.md`.
 
 When adding a model for one of the still-unmapped legacy tables, follow the pattern in
@@ -56,7 +56,7 @@ joined key contains the delimiter (see the `:remessas` route).
 bin/setup                          # install deps, prepare db, start server
 bin/rails server                   # run the app
 bin/rails console
-bin/jobs                           # run the Solid Queue worker (needed for remessa imports and exportação e-mails, both run via Active Job)
+bin/jobs                           # standalone Solid Queue worker (production only, and unused there today; see "Background jobs")
 
 bin/rails test                     # run unit/integration tests
 bin/rails test:system              # run system tests (Capybara + headless Chrome)
@@ -71,8 +71,26 @@ bin/importmap audit                # audit JS dependencies pulled via importmap
 
 CI (`.github/workflows/ci.yml`) runs `brakeman`, `importmap audit`, `rubocop`, and
 `bin/rails db:test:prepare test test:system` against a real Postgres service — no mocking of
-the database layer. Note `test/` currently has no actual test files (only `.keep`
-placeholders), so there's no existing test to pattern-match against yet.
+the database layer. Note `test/` currently has no actual test files and no YAML fixtures (only
+`test_helper.rb`, `application_system_test_case.rb` and empty dirs), so there's no existing
+test to pattern-match against yet.
+
+## Background jobs, cache and cable (differ per environment)
+
+Remessa imports (`RemessaImportJob`) and exportação e-mails (`deliver_later`) run through
+Active Job, and import progress lives in `Rails.cache` and is broadcast over Action Cable.
+The backends differ by environment:
+- **development**: no `queue_adapter` is set, so Active Job uses the in-process `:async`
+  adapter. The cache is `:memory_store` and cable is `async`. Everything runs inside the
+  `bin/rails server` process, so you don't need `bin/jobs`. This only works because all three
+  backends share that one process: a job run from `bin/rails console` or `bin/jobs` would
+  write progress to a different process's memory cache and cable, and the browser would never
+  see it.
+- **test**: `:null_store` cache and the `test` cable adapter.
+- **production**: Solid Queue, Solid Cache and Solid Cable, each in its own database
+  (`distrititulos_production_{queue,cache,cable}`, schemas in `db/*_schema.rb`).
+  `config/deploy.yml` sets `SOLID_QUEUE_IN_PUMA=true`, so the worker runs inside Puma and
+  there is no separate job server.
 
 ## Database
 
@@ -151,8 +169,8 @@ placeholders), so there's no existing test to pattern-match against yet.
   (`2304400`) or not, computed once per file from the header's apresentante.
   `RemessaImportsController#create` doesn't call the importer inline: it generates a UUID
   (`RemessaImportProgress.build_id`), enqueues `RemessaImportJob.perform_later(id, filename,
-  content)` (Active Job on Solid Queue), and redirects immediately to `show`, so uploading a
+  content)` (Active Job), and redirects immediately to `show`, so uploading a
   large file doesn't block the request. The job passes an `on_progress:` callback into
   `RemessaImporter`, which `RemessaImportProgress` (`app/services/remessa_import_progress.rb`)
   uses to persist state in `Rails.cache` (survives a page reload) and broadcast live updates
-  over Turbo Streams/Solid Cable to the open `show` page.
+  over Turbo Streams (Action Cable) to the open `show` page.
