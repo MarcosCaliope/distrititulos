@@ -72,18 +72,30 @@ bin/rubocop                        # lint (rubocop-rails-omakase style)
 bin/rubocop -a                     # autocorrect
 bin/brakeman                       # static security analysis
 bin/importmap audit                # audit JS dependencies pulled via importmap
+
+bin/rails db:migrate:gestao        # migrate ONLY the gestão database (never plain db:migrate, see "Database")
+bin/rails gestao:empresas          # register in gestão every shard of ApplicationRecord::SHARDS not there yet
+bin/rails gestao:criar_master EMAIL=... SENHA=... [NOME=...]   # create or promote a master user
 ```
 
 CI (`.github/workflows/ci.yml`) runs `brakeman`, `importmap audit`, `rubocop`, and
 `bin/rails db:test:prepare test test:system` against a real Postgres service — no mocking of
-the database layer. Note `test/` currently has no actual test files and no YAML fixtures (only
-`test_helper.rb`, `application_system_test_case.rb` and empty dirs), so there's no existing
-test to pattern-match against yet.
+the database layer; it sets `GESTAO_DATABASE_URL` too, for the gestão test database. Tests
+cover login/permissions (`test/controllers/acesso_test.rb`, `test/models/usuario_test.rb`), jobs
+carrying the empresa (`test/jobs/empresa_do_job_test.rb`) and the table import
+(`test/services/`, `test/controllers/importacao_tabelas_controller_test.rb`); the legacy
+cadastros and processos have no tests yet. Only gestão has fixtures (`test/fixtures/usuarios.yml`,
+`test/fixtures/gestao/empresas.yml`, all passwords `senha123`); integration tests
+`sign_in usuarios(:master)` (Devise helpers are included in `test_helper.rb`).
 
 ## Background jobs, cache and cable (differ per environment)
 
-Remessa imports (`RemessaImportJob`) and exportação e-mails (`deliver_later`) run through
-Active Job, and import progress lives in `Rails.cache` and is broadcast over Action Cable.
+Remessa imports (`RemessaImportJob`), table imports (`ImportacaoTabelaJob`) and exportação
+e-mails (`deliver_later`) run through Active Job, and import progress lives in `Rails.cache` and
+is broadcast over Action Cable. Every job runs in the empresa's database it was enqueued from:
+`ApplicationJob` and `EmpresaMailDeliveryJob` (the mailers' `delivery_job`) include
+`EmpresaDoJob`, which stores `ApplicationRecord.current_shard` with the job's arguments and
+wraps `perform` in `ApplicationRecord.connected_to(shard:)`.
 The backends differ by environment:
 - **development**: no `queue_adapter` is set, so Active Job uses the in-process `:async`
   adapter. The cache is `:memory_store` and cable is `async`. Everything runs inside the
@@ -99,6 +111,19 @@ The backends differ by environment:
 
 ## Database
 
+- **Two kinds of database**, see `config/database.yml`:
+  - `primary`: the empresa's legacy database (today only Fortaleza, `distrititulos`), schema in
+    `db/schema.rb`, no migrations. `ApplicationRecord` declares it as a shard
+    (`ApplicationRecord::SHARDS`, first entry = default shard, used by console/rake/tests), and
+    each request runs inside the logged-in empresa's shard. A second empresa (phase 2) gets its
+    own database config and `SHARDS` entry. In development `primary` has `schema_dump: false`,
+    so `db:migrate`/`db:prepare` can never overwrite `db/schema.rb` from the legacy database.
+  - `gestao` (`distrititulos_gestao`): users and empresas, owned by Rails, migrations in
+    `db/gestao_migrate`, schema in `db/gestao_schema.rb`. Models inherit `GestaoRecord`. Run
+    `bin/rails db:migrate:gestao`.
+- **Always `ApplicationRecord.transaction`/`.connection`, never `ActiveRecord::Base`'s**:
+  `ActiveRecord::Base` stays on `primary` regardless of shard, so a transaction opened on it
+  would not cover what the models write, and raw SQL would hit the wrong empresa.
 - PostgreSQL only. The schema lives entirely in `db/schema.rb` (loaded via
   `db:schema:load` / `db:test:prepare`), not built from migrations.
 - The schema declares a Postgres schema/namespace `distribuidor`
@@ -119,10 +144,34 @@ The backends differ by environment:
   lacks those additions — never point this app at it (`CENTRAL_DB_NAME=central`): importação
   and exportação would break, and writes would land in live legacy data. Títulos the VB6
   recorded in `central` after the copy are not in `distrititulos`.
-- Test database name is fixed: `distrititulos_test`.
+- Test database names are fixed: `distrititulos_test` and `distrititulos_gestao_test`.
 - Data-only maintenance done directly on the database (not expressible as a versioned
   migration, since there are none) is logged in `docs/manutencao_dados.md` — check it before
   assuming a column's historical values are consistent.
+
+## Login, empresas and permissions
+
+Ported from the `agetur` app (`../agetur`), adapted to one database per empresa:
+- Devise `Usuario` (gestão database; `database_authenticatable`, `rememberable`, `validatable`;
+  not registerable or recoverable). Login at `/conta/entrar`. Every controller requires a
+  signed-in user except Devise's own; the nav only renders when signed in.
+- `Gestao::Empresa` (table `empresas` in gestão: `nome`, `shard`, `ativa`) is one cartório and
+  points to its shard. Not to be confused with `::Empresa`, the single `cad_empresa` row inside
+  each empresa's own database.
+- `ApplicationController#definir_empresa` sets `Current.usuario`/`Current.empresa`: a `master`
+  or `todas_empresas` user works in the empresa picked in the header (`session[:empresa_id]`,
+  `TrocaEmpresaController`), anyone else only in their `empresa_id`. `na_empresa`
+  (`around_action`) runs the action in that empresa's shard; without an empresa, only the home
+  page and the free screens open (`exigir_empresa!`).
+- Route permissions: `Usuario#permissoes` (array of `"controller#action"`, `new`/`edit` share
+  `create`/`update`'s key) or `acesso_total`; `master` passes everything. `Permissao` builds the
+  list from the routes, labels in `config/locales/permissoes.pt-BR.yml` (add one for a new
+  screen). `Permissao::LIVRES` skip the check (home, Devise, troca de empresa, minha senha);
+  `Permissao::SO_MASTER` (the `usuarios` cadastro) is master-only even with `acesso_total`.
+  `ApplicationHelper#link_to` drops links to routes the user can't open, so views need no
+  per-link checks.
+- I18n: `config.i18n.default_locale` is `pt-BR` only so Devise/validation messages come in
+  Portuguese (`devise-i18n`, `rails-i18n`); the app's own screens keep hardcoded strings.
 
 ## Architecture notes
 
@@ -131,7 +180,8 @@ The backends differ by environment:
   `app/views/layouts/application.html.erb`, not through the asset pipeline/importmap).
 - Controllers follow a consistent CRUD shape (`index`/`show`/`new`/`create`/`edit`/`update`/
   `destroy`), one per cadastro/processo table.
-- No I18n framework is used — labels/messages are hardcoded Portuguese strings directly in the
+- The app's own screens use no translation keys (I18n is set up only for Devise and validation
+  messages, see above) — labels/messages are hardcoded Portuguese strings directly in the
   views/controllers, not translation keys. **Dates/datetimes displayed as read-only text**
   (index/show pages, alerts) go through `formatar_data`/`formatar_data_hora`
   (`app/helpers/application_helper.rb`) to render `dd/mm/aaaa`, since Ruby's default

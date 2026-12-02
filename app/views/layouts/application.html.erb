@@ -26,10 +26,22 @@
   </head>
 
   <body>
-    <nav class="navbar navbar-expand navbar-dark bg-dark mb-4">
+    <% if usuario_signed_in? %>
+    <nav class="navbar navbar-expand navbar-dark bg-dark">
       <div class="container">
         <%= link_to "Distrititulos", root_path, class: "navbar-brand" %>
-        <div class="navbar-nav">
+        <div class="d-flex align-items-center gap-3 ms-auto text-light small">
+          <%= render "layouts/empresa_atual" %>
+          <span><%= current_usuario.nome %></span>
+          <%= link_to "Usuários", usuarios_path, class: "link-light" %>
+          <%= link_to "Minha senha", minha_senha_path, class: "link-light" %>
+          <%= button_to "Sair", destroy_usuario_session_path, method: :delete, class: "btn btn-sm btn-outline-light", form: { data: { turbo: false } } %>
+        </div>
+      </div>
+    </nav>
+    <nav class="navbar navbar-expand navbar-dark bg-secondary mb-4">
+      <div class="container">
+        <div class="navbar-nav flex-wrap">
           <%= link_to "Apresentantes", apresentantes_path, class: "nav-link" %>
           <%= link_to "Bancos", bancos_path, class: "nav-link" %>
           <%= link_to "Devedores", devedores_path, class: "nav-link" %>
@@ -51,6 +63,13 @@
         </div>
       </div>
     </nav>
+    <% else %>
+    <nav class="navbar navbar-dark bg-dark mb-4">
+      <div class="container">
+        <span class="navbar-brand">Distrititulos</span>
+      </div>
+    </nav>
+    <% end %>
 
     <div class="container">
       <% flash.each do |type, message| %>

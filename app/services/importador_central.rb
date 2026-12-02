@@ -23,7 +23,7 @@ class ImportadorCentral
   # e as que ficam de fora por não terem.
   def self.tabelas
     origem = CentralLegadoRecord.connection
-    destino = ActiveRecord::Base.connection
+    destino = ApplicationRecord.connection
     estimativas = origem.select_rows(<<~SQL).to_h
       SELECT c.relname, c.reltuples::bigint
       FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
@@ -84,7 +84,7 @@ class ImportadorCentral
   end
 
   def destino
-    ActiveRecord::Base.connection
+    ApplicationRecord.connection
   end
 
   def validar!

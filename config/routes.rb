@@ -9,6 +9,13 @@ Rails.application.routes.draw do
   # get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
   # get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
 
+  # Login (Devise). Usuários são criados pelo master em /usuarios, não por cadastro aberto.
+  devise_for :usuarios, path: "conta", path_names: { sign_in: "entrar", sign_out: "sair" }
+  resources :usuarios, except: :show
+  patch "trocar-empresa", to: "troca_empresa#update", as: :trocar_empresa
+  get "minha-senha", to: "senhas#edit", as: :minha_senha
+  patch "minha-senha", to: "senhas#update"
+
   resources :apresentantes
   resources :bancos
   resources :devedores

@@ -1,0 +1,6 @@
+# Mensagens próprias do login deste app (as do Devise vêm da gem devise-i18n).
+pt-BR:
+  devise:
+    failure:
+      usuario_inativo: "Seu usuário está desativado. Procure o administrador."
+      empresa_inativa: "A empresa do seu cadastro está desativada. Procure o administrador."

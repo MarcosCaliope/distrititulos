@@ -3,6 +3,8 @@ require "test_helper"
 class ImportacaoTabelasControllerTest < ActionDispatch::IntegrationTest
   include ActiveJob::TestHelper
 
+  setup { sign_in usuarios(:master) }
+
   test "formulário lista as tabelas da central" do
     get new_importacao_tabela_path
 

@@ -65,7 +65,7 @@ class ImportadorMdb
   private
 
   def conexao
-    ActiveRecord::Base.connection
+    ApplicationRecord.connection
   end
 
   def nomes_unicos(cabecalho)

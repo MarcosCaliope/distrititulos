@@ -20,20 +20,45 @@ default: &default
   pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
 
 
+# Cada ambiente tem duas bases:
+# - primary: a base legada da empresa (hoje só Fortaleza), schema em db/schema.rb,
+#   sem migrations. Os models dela (ApplicationRecord) escolhem a base pelo shard
+#   da empresa do usuário logado (ver ApplicationRecord::SHARDS).
+# - gestao: usuários e empresas (GestaoRecord), criada e mantida pelo Rails, com
+#   migrations em db/gestao_migrate e schema em db/gestao_schema.rb.
+#   Use `bin/rails db:migrate:gestao`, não `db:migrate`.
 development:
-  <<: *default
-  database: <%= ENV.fetch("CENTRAL_DB_NAME", "distrititulos") %>
-  host: <%= ENV["CENTRAL_DB_HOST"] %>
-  port: <%= ENV["CENTRAL_DB_PORT"] %>
-  username: <%= ENV["CENTRAL_DB_USER"] %>
-  password: <%= ENV["CENTRAL_DB_PASSWORD"] %>
+  primary: &primary_development
+    <<: *default
+    database: <%= ENV.fetch("CENTRAL_DB_NAME", "distrititulos") %>
+    host: <%= ENV["CENTRAL_DB_HOST"] %>
+    port: <%= ENV["CENTRAL_DB_PORT"] %>
+    username: <%= ENV["CENTRAL_DB_USER"] %>
+    password: <%= ENV["CENTRAL_DB_PASSWORD"] %>
+    # A base legada não é gerada por migrations: nunca regravar db/schema.rb a
+    # partir dela por acidente (db:migrate, db:prepare). As sequences avulsas
+    # do schema.rb seriam perdidas.
+    schema_dump: false
+  gestao:
+    <<: *primary_development
+    database: <%= ENV.fetch("GESTAO_DB_NAME", "distrititulos_gestao") %>
+    migrations_paths: db/gestao_migrate
+    schema_dump: gestao_schema.rb
+    template: template0
 
 # Warning: The database defined as "test" will be erased and
 # re-generated from your development database when you run "rake".
 # Do not set this db to the same as development or production.
 test:
-  <<: *default
-  database: distrititulos_test
+  primary:
+    <<: *default
+    database: distrititulos_test
+  gestao:
+    <<: *default
+    database: distrititulos_gestao_test
+    migrations_paths: db/gestao_migrate
+    schema_dump: gestao_schema.rb
+    template: template0
 
 # As with config/credentials.yml, you never want to store sensitive information,
 # like your database password, in your source code. If your source code is
@@ -61,6 +86,12 @@ production:
     database: distrititulos_production
     username: distrititulos
     password: <%= ENV["DISTRITITULOS_DATABASE_PASSWORD"] %>
+  gestao:
+    <<: *primary_production
+    database: distrititulos_production_gestao
+    migrations_paths: db/gestao_migrate
+    schema_dump: gestao_schema.rb
+    template: template0
   cache:
     <<: *primary_production
     database: distrititulos_production_cache
