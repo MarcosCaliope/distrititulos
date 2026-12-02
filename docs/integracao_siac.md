@@ -84,7 +84,7 @@ sugere que as duas tabelas vêm da mesma linhagem.
 | SIAC `tblApresentantes` | Destino `cad_apresenta` | Observação |
 | --- | --- | --- |
 | `iCodigo` (int) | `codigo` (varchar 6) | Chave local da base; colide entre empresas e com Fortaleza |
-| `iCodCompensacao` (int) / `sCodCompensacao` (text 6) | `scodcompensacao` | `sCodCompensacao` é preenchido só em códigos alfanuméricos (ex.: `ATH`); no resto vale `iCodCompensacao`, que deve ser formatado com 3 dígitos (`1` → `001`) como no header da remessa |
+| `iCodCompensacao` (int) / `sCodCompensacao` (text 6) | `scodcompensacao` | `sCodCompensacao` foi criado no SIAC para integrar com sistemas externos, porque o código pode ser alfanumérico (ex.: `ATH`) e `iCodCompensacao` é numérico; a integração usava um ou o outro. Regra: **se `sCodCompensacao` tiver valor, ele prevalece**; senão vale `iCodCompensacao`, formatado com 3 dígitos (`1` → `001`) como no header da remessa |
 | `sNome` (50) | `nome` (30) | 1.259 de 2.834 nomes em Maracanaú passam de 30 caracteres: truncar ou aumentar a coluna |
 | `sEndereco` (40) | `endereco` (30) | Truncamento |
 | `sCNPJ` | `scnpj` | No destino está vazio em todos os 4.742 apresentantes |
