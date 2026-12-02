@@ -17,12 +17,13 @@ ActiveRecord::Schema[8.0].define(version: 0) do
   enable_extension "pg_catalog.plpgsql"
 
   # Standalone sequences used as column defaults (not tied to a serial/identity
-  # column, so the schema dumper doesn't emit them automatically).
-  execute "CREATE SEQUENCE IF NOT EXISTS cax_aprese_id"
-  execute "CREATE SEQUENCE IF NOT EXISTS cax_lanc_id"
-  execute "CREATE SEQUENCE IF NOT EXISTS teste"
-  execute "CREATE SEQUENCE IF NOT EXISTS smt_devedor_id_dev"
-  execute "CREATE SEQUENCE IF NOT EXISTS smt_registro_sk"
+  # column, so the schema dumper doesn't emit them automatically), plus
+  # seq_protocolo (cad_titulos' protocolo, nextval in RemessaImporter). A DO
+  # block instead of CREATE SEQUENCE IF NOT EXISTS, which Postgres 9.4 (the
+  # legacy server) doesn't have.
+  %w[cax_aprese_id cax_lanc_id teste smt_devedor_id_dev smt_registro_sk seq_protocolo].each do |sequence|
+    execute "DO $$ BEGIN CREATE SEQUENCE #{sequence}; EXCEPTION WHEN duplicate_table THEN NULL; END $$"
+  end
 
   create_table "ace_usuario", primary_key: ["usu_id", "taf_id"], force: :cascade do |t|
     t.integer "usu_id", null: false

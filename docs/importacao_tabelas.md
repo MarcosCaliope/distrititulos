@@ -1,18 +1,20 @@
 # Importação de tabelas (central e SIAC)
 
 Tela `/importacao_tabelas/new` (menu "Importar tabelas"): escolhe a base de origem e uma tabela
-dela, e importa para a base deste app em segundo plano (`ImportacaoTabelaJob`), com progresso ao
+dela, e importa para a base da empresa em que o usuário está trabalhando (ver
+`docs/multiempresa.md`), em segundo plano (`ImportacaoTabelaJob`), com progresso ao
 vivo na página seguinte (`ImportacaoTabelaProgress`, mesmo esquema da importação de remessa).
 
 | Origem | O que faz | Serviço |
 | --- | --- | --- |
-| Base central (Postgres do VB6) | Insere só os registros que faltam aqui, pela chave primária. Nada existente é alterado; pode ser repetida | `ImportadorCentral` |
+| Base central (Postgres do VB6), só para Fortaleza | Insere só os registros que faltam aqui, pela chave primária. Nada existente é alterado; pode ser repetida | `ImportadorCentral` |
 | SIAC Distribuição (`.mdb`) | Copia a tabela como está para o schema de staging `siac`, sem converter para as tabelas do app | `ImportadorMdb` + `LeitorMdb` |
 
 ## Da central
 
-A base deste app (`distrititulos`) é uma cópia da `central` que parou em 27/08/2026, e o VB6
-continua gravando na `central`. Esta importação traz o que entrou lá depois.
+A base de Fortaleza (`distrititulos`) é uma cópia da `central` que parou em 27/08/2026, e o VB6
+continua gravando na `central`. Esta importação traz o que entrou lá depois. Só existe para
+Fortaleza: nas outras empresas a opção some e `ImportadorCentral` recusa rodar.
 
 - **Conexão:** `CentralLegadoRecord`, no mesmo servidor e usuário da conexão principal, base
   `CENTRAL_LEGADO_DB_NAME` (padrão `central`). Host, porta, usuário e senha podem ser trocados
@@ -44,8 +46,10 @@ para conferir os dados antes de converter.
   WSL, `sudo apt install mdbtools`. Só lê e não cria o `.ldb`, então não disputa trava com o VB6,
   mas uma leitura durante uma gravação do VB6 pode pegar dados pela metade.
 - **Arquivo:** caminho no servidor, dentro de `SIAC_DADOS_DIR` (padrão `/mnt/d/SIAC`), com
-  extensão `.mdb`. O campo vem preenchido com `SIAC_MDB_PADRAO` (padrão o `distrititulos.mdb` de
-  Maracanaú).
+  extensão `.mdb`. O campo vem preenchido com o arquivo cadastrado na empresa
+  (`/gestao/empresas`), ou com `SIAC_MDB_PADRAO` se ela não tiver um.
+- **Empresa:** o staging é criado na base da empresa em que o usuário está, então os dados de
+  Maracanaú vão para `distrititulos_maracanau`.
 - **Destino:** `siac.<tabela em minúsculas>` (ex.: `tblTitulos` → `siac.tbltitulos`). O schema e
   as tabelas são criados pela própria importação, fora do `db/schema.rb`. Todas as colunas são
   texto, mais `arquivo_origem` e `importado_em`. Datas saem como `AAAA-MM-DD HH:MM:SS`.

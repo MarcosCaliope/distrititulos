@@ -12,7 +12,8 @@ class ApplicationRecord < ActiveRecord::Base
   # Uma entrada por empresa: o nome do shard (Gestao::Empresa#shard) e a
   # configuração de config/database.yml que aponta para a base dela.
   SHARDS = {
-    fortaleza: { writing: :primary, reading: :primary }
+    fortaleza: { writing: :primary, reading: :primary },
+    maracanau: { writing: :maracanau, reading: :maracanau }
   }.freeze
 
   connects_to shards: SHARDS

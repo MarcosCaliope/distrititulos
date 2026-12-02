@@ -6,7 +6,8 @@ class ImportacaoTabelaJob < ApplicationJob
 
   def perform(id, origem, tabela, caminho = nil)
     progresso = ImportacaoTabelaProgress.new(id)
-    progresso.start(origem == "mdb" ? "#{tabela} de #{caminho}" : "#{tabela} da central")
+    empresa = Gestao::Empresa.find_by(shard: shard_para_rodar.to_s)&.nome || shard_para_rodar
+    progresso.start(origem == "mdb" ? "#{tabela} de #{caminho} para #{empresa}" : "#{tabela} da central para #{empresa}")
 
     resumo =
       if origem == "mdb"

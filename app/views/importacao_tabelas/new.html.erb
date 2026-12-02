@@ -3,7 +3,7 @@
 </div>
 
 <p class="text-muted">
-  Importa uma tabela de uma das bases legadas para esta base. Da <strong>central</strong>, entram
+  Importa uma tabela de uma das bases legadas para a base da empresa <strong><%= empresa_atual&.nome %></strong>. Da <strong>central</strong> (só para Fortaleza), entram
   só os registros que ainda não existem aqui (pela chave primária); nada existente é alterado.
   Do <strong>SIAC (.mdb)</strong>, a tabela é copiada como está para uma tabela de staging no
   schema <code>siac</code>, sem converter para as tabelas do app.
@@ -12,7 +12,7 @@
 <%= form_with url: new_importacao_tabela_path, method: :get, class: "row g-2 align-items-end mb-4" do %>
   <div class="col-auto">
     <%= label_tag :origem, "Base de origem", class: "form-label" %>
-    <%= select_tag :origem, options_for_select(ImportacaoTabelasController::ORIGENS.invert, @origem), class: "form-select" %>
+    <%= select_tag :origem, options_for_select(origens.invert, @origem), class: "form-select" %>
   </div>
 
   <div class="col">

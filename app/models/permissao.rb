@@ -5,7 +5,7 @@
 #
 # Só entram os controllers que passam pela checagem: subclasses de
 # ApplicationController, menos os LIVRES (página inicial, Devise, troca de
-# empresa, minha senha) e os SO_MASTER (cadastro de usuários).
+# empresa, minha senha) e os SO_MASTER (cadastros de usuários e de empresas).
 module Permissao
   Item = Struct.new(:chave, :rotulo, :rotas)
   Grupo = Struct.new(:controller, :rotulo, :itens)
@@ -14,7 +14,7 @@ module Permissao
   ORDEM = %w[index show create update destroy].freeze
   LIVRES = %w[HomeController DeviseController TrocaEmpresaController SenhasController].freeze
   # Telas só do master: ficam fora do formulário e são recusadas mesmo com acesso_total.
-  SO_MASTER = %w[usuarios].freeze
+  SO_MASTER = %w[usuarios gestao/empresas].freeze
 
   module_function
 

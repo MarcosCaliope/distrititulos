@@ -39,6 +39,14 @@ development:
     # partir dela por acidente (db:migrate, db:prepare). As sequences avulsas
     # do schema.rb seriam perdidas.
     schema_dump: false
+  # Bases das demais empresas: mesmo schema (db/schema.rb) e encoding da de
+  # Fortaleza. Criadas com `bin/rails empresas:criar_base SHARD=...`, nunca com
+  # db:prepare/db:schema:load (schema_dump: false, como a primary).
+  maracanau:
+    <<: *primary_development
+    database: <%= ENV.fetch("MARACANAU_DB_NAME", "distrititulos_maracanau") %>
+    encoding: WIN1252
+    template: template0
   gestao:
     <<: *primary_development
     database: <%= ENV.fetch("GESTAO_DB_NAME", "distrititulos_gestao") %>
@@ -53,6 +61,10 @@ test:
   primary:
     <<: *default
     database: distrititulos_test
+  maracanau:
+    <<: *default
+    database: distrititulos_maracanau_test
+    schema_dump: schema.rb
   gestao:
     <<: *default
     database: distrititulos_gestao_test
@@ -86,6 +98,10 @@ production:
     database: distrititulos_production
     username: distrititulos
     password: <%= ENV["DISTRITITULOS_DATABASE_PASSWORD"] %>
+  maracanau:
+    <<: *primary_production
+    database: distrititulos_production_maracanau
+    schema_dump: schema.rb
   gestao:
     <<: *primary_production
     database: distrititulos_production_gestao

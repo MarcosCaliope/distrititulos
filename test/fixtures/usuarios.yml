@@ -27,3 +27,11 @@ inativo:
   empresa: fortaleza
   acesso_total: true
   ativo: false
+
+# Todas as telas, só na empresa de Maracanaú.
+maracanau:
+  nome: Operador Maracanaú
+  email: maracanau@teste.local
+  encrypted_password: <%= Devise::Encryptor.digest(Usuario, "senha123") %>
+  empresa: maracanau
+  acesso_total: true

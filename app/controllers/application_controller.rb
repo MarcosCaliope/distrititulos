@@ -19,11 +19,14 @@ class ApplicationController < ActionController::Base
   private
 
   # O master, ou quem tem todas_empresas, trabalha na empresa escolhida no topo
-  # (session[:empresa_id]), senão na primeira. Os demais, só na própria.
+  # (session[:empresa_id]), senão na de Fortaleza (o shard padrão), senão na
+  # primeira. Os demais, só na própria.
   def definir_empresa
     Current.usuario = current_usuario
     empresas = current_usuario.empresas_permitidas
-    Current.empresa = empresas.find_by(id: session[:empresa_id]) || empresas.first
+    Current.empresa = empresas.find_by(id: session[:empresa_id]) ||
+                      empresas.find_by(shard: ApplicationRecord.default_shard.to_s) ||
+                      empresas.first
   end
 
   def na_empresa(&)

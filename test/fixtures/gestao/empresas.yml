@@ -2,3 +2,9 @@ fortaleza:
   nome: Central de Fortaleza
   shard: fortaleza
   ativa: true
+
+maracanau:
+  nome: Cartório Albuquerque (Maracanaú)
+  shard: maracanau
+  arquivo_mdb: /mnt/d/SIAC/Distribuicao/Dados/distrititulos.mdb
+  ativa: true

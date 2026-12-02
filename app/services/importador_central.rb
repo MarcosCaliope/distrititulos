@@ -16,6 +16,12 @@ class ImportadorCentral
 
   LOTE = 5_000
 
+  # A central é a base do VB6 de Fortaleza: só a base de Fortaleza (o shard
+  # padrão, que é uma cópia dela) recebe registros de lá.
+  def self.disponivel?(shard = ApplicationRecord.current_shard)
+    shard.to_sym == ApplicationRecord.default_shard
+  end
+
   # Sequences usadas por código (nextval explícito), e não como default de coluna.
   SEQUENCES_POR_TABELA = { "cad_titulos" => %w[seq_protocolo] }.freeze
 
@@ -88,6 +94,7 @@ class ImportadorCentral
   end
 
   def validar!
+    raise Erro, "A importação da central só vale para a base de Fortaleza (shard #{ApplicationRecord.default_shard}), não para #{ApplicationRecord.current_shard}." unless self.class.disponivel?
     raise Erro, "Tabela #{@tabela.inspect} não existe na central." unless origem.table_exists?(@tabela)
     raise Erro, "Tabela #{@tabela.inspect} não existe nesta base." unless destino.table_exists?(@tabela)
     raise Erro, "Tabela #{@tabela} não tem chave primária; não dá para saber o que já existe." if destino.primary_keys(@tabela).empty?
