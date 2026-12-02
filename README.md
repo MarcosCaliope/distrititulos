@@ -69,6 +69,9 @@ detalhes de configuração deste ambiente específico.
   página do título e o rótulo "Dev.Sol." na listagem de títulos.
 - `docs/distribuicao_titulos.md` — sorteio de cartório/distribuidor para títulos recebidos,
   a grade de sorteio (`tbldistribuicao`) e o desfazer.
+- `docs/integracao_siac.md` — análise das bases Access do SIAC Distribuição
+  (`distrititulos.mdb` e as de outras empresas) para importá-las neste app: mapeamento de
+  tabelas, problemas nos dados e plano de carga.
 - `docs/exportacao_titulos.md` — geração dos arquivos de exportação por cartório ×
   apresentante, registro em `tblarquivos` e envio por e-mail aos cartórios.
 
