@@ -5,7 +5,7 @@ class Titulo < ApplicationRecord
   validates :protocolo, presence: true, length: { maximum: 10 }
   validates :tipo_doc, presence: true, length: { maximum: 3 }
   validates :cpf_cgc, presence: true, length: { maximum: 14 }
-  validates :num_tit, presence: true, length: { maximum: 15 }
+  validates :num_tit, presence: true, length: { maximum: 20 }
   validates :dat_rece, presence: true
   validates :valor, presence: true
   validates :tipo_tit, length: { maximum: 2 }
@@ -17,7 +17,7 @@ class Titulo < ApplicationRecord
   validates :status, length: { maximum: 2 }
   validates :cd_banco, length: { maximum: 3 }
   validates :cd_agencia, length: { maximum: 7 }
-  validates :cedente, length: { maximum: 45 }
+  validates :cedente, length: { maximum: 50 }
   validates :senddevedor, length: { maximum: 45 }
   validates :scepdevedor, length: { maximum: 8 }
   validates :sciddevedor, length: { maximum: 20 }
@@ -30,5 +30,5 @@ class Titulo < ApplicationRecord
   validates :snomearquivotexto, length: { maximum: 50 }
   validates :stipoocorrencia, length: { maximum: 1 }
   validates :sefeitofalencia, length: { maximum: 1 }
-  validates :sacador, length: { maximum: 45 }
+  validates :sacador, length: { maximum: 50 }
 end

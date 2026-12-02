@@ -6,7 +6,7 @@ class Protesto < ApplicationRecord
   validates :pro_cartorio, presence: true, length: { maximum: 40 }
   validates :pro_email, presence: true, length: { maximum: 150 }
   validates :pro_oficial, length: { maximum: 40 }
-  validates :pro_fone, length: { maximum: 12 }
+  validates :pro_fone, length: { maximum: 14 }
   validates :id_prot_escritura, length: { maximum: 4 }
   validates :scopiaemail, length: { maximum: 100 }
 end

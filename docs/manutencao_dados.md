@@ -50,3 +50,43 @@ ambiguidade de `cd2` duplicado nesse subconjunto.
 `codalfa` preenchido ficam com o código alfanumérico; os demais (sem `codalfa`) ficam com o
 código numérico da passada 1; apresentantes sem nenhum banco com `cd2` correspondente
 permanecem com `scodcompensacao` vazio.
+
+## 2026-12-02 — Colunas aumentadas para a conversão do SIAC
+
+Contexto: na conversão das bases do SIAC (`docs/conversao_siac.md`), alguns campos são maiores
+que as colunas do app (ex.: 1.259 dos 2.834 nomes de apresentante de Maracanaú passam de 30
+caracteres). Decisão do usuário: aumentar as colunas, em vez de truncar. O `db/schema.rb` e as
+validações dos models já trazem os novos tamanhos; nas bases existentes foi preciso rodar:
+
+```sql
+ALTER TABLE cad_apresenta ALTER COLUMN nome TYPE varchar(50);     -- era 30
+ALTER TABLE cad_devedor ALTER COLUMN endereco TYPE varchar(60);   -- era 35
+ALTER TABLE cad_titulos ALTER COLUMN num_tit TYPE varchar(20);    -- era 15
+ALTER TABLE cad_titulos ALTER COLUMN cedente TYPE varchar(50);    -- era 45
+-- Na mesma data, depois da primeira conversão de Maracanaú:
+ALTER TABLE cad_titulos ALTER COLUMN sacador TYPE varchar(50);    -- era 45 (10.116 cortes)
+ALTER TABLE cad_apresenta ALTER COLUMN endereco TYPE varchar(40); -- era 30 (916 cortes)
+ALTER TABLE cad_protesto ALTER COLUMN pro_fone TYPE varchar(14);  -- era 12 (3 cortes)
+```
+
+Aplicado em desenvolvimento nas bases `distrititulos` (Fortaleza, 0,9 s, sem reescrever a
+tabela) e `distrititulos_maracanau`. **Falta aplicar em produção** em cada base de empresa já
+existente. Os arquivos exportados não mudam: a exportação corta esses campos no tamanho fixo do
+layout (cedente e sacador em 45, número do título em 11).
+
+### `cad_titulos.sacador` em Fortaleza
+
+Na base de Fortaleza, `sacador` era `character(45)`, e não `varchar` como as outras colunas. O
+`db/schema.rb` registra os dois tipos da mesma forma, por isso as bases criadas a partir dele já
+nascem com `varchar`. Trocar `character(45)` por `varchar(50)` reescreve a tabela inteira
+(4,3 GB, 5,7 milhões de títulos), com `cad_titulos` travada para leitura e escrita durante a
+reescrita. Em desenvolvimento, em 02/12/2026, levou 23 minutos com o servidor livre. Uma tentativa
+anterior, disputando disco com a conversão do SIAC, passou de 1 hora e foi desfeita. Os espaços
+que o `character` completava à direita sumiram.
+
+**Em produção**, rodar fora do horário de uso, sem nada pesado em paralelo no servidor, e sem
+`statement_timeout` curto:
+
+```sql
+ALTER TABLE cad_titulos ALTER COLUMN sacador TYPE varchar(50);
+```
