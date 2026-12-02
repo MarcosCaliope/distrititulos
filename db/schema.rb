@@ -44,6 +44,18 @@ ActiveRecord::Schema[8.0].define(version: 0) do
     t.string "tipo", limit: 1
     t.string "convenio", limit: 1
     t.string "scustaantecipada", limit: 1
+    t.string "scodcompensacao", limit: 6
+    t.boolean "bcra"
+    t.string "scnpj", limit: 14
+    t.string "scep", limit: 10
+    t.string "scidade", limit: 20
+    t.string "sestado", limit: 2
+    t.string "scontato", limit: 30
+    t.string "sfone", limit: 10
+    t.boolean "bdistelet"
+    t.boolean "bisentos"
+    t.boolean "bcenprot"
+    t.boolean "bpermitedevedoroutrapraca"
     t.string "sdeposito", limit: 150
     t.index ["codigo"], name: "cad_apresenta_codigo"
     t.index ["nome"], name: "cad_apresenta_nome"
@@ -213,6 +225,7 @@ ActiveRecord::Schema[8.0].define(version: 0) do
     t.integer "icodirregularidade"
     t.integer "isql"
     t.string "sefeitofalencia", limit: 1
+    t.string "sacador", limit: 45
     t.index ["cod_apr"], name: "cad_titulos_cod_apr"
     t.index ["cpf_cgc", "dat_rece"], name: "cad_titulos_cpf_cgc_rece2"
     t.index ["dat_dist"], name: "cad_titulos_dat_dist"
@@ -387,6 +400,10 @@ ActiveRecord::Schema[8.0].define(version: 0) do
     t.index ["data"], name: "escr_te_data"
   end
 
+  create_table "irregularidades", primary_key: "codigo", id: :integer, default: nil, force: :cascade do |t|
+    t.string "descricao", limit: 100, null: false
+  end
+
   create_table "log_monitora", primary_key: "log_data", id: :date, force: :cascade do |t|
     t.boolean "log_liberada", default: false
   end
@@ -494,6 +511,8 @@ ActiveRecord::Schema[8.0].define(version: 0) do
     t.string "tipo_tit", limit: 2
     t.string "snomearquivotexto", limit: 50, null: false
     t.string "sregistro", limit: 650
+    t.index ["datarem"], name: "index_tblremessas_on_datarem"
+    t.index ["snomearquivotexto"], name: "index_tblremessas_on_snomearquivotexto"
   end
 
   create_table "tes_movimento", primary_key: "numero", id: :serial, force: :cascade do |t|
@@ -510,4 +529,6 @@ ActiveRecord::Schema[8.0].define(version: 0) do
     t.float "oficio3"
     t.index ["data"], name: "tes_totaldia_data"
   end
+
+  add_foreign_key "tes_movimento", "cad_distribuidor", column: "cartorio", primary_key: "dis_id", name: "tes_movf"
 end
