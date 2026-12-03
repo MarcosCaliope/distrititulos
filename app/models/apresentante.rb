@@ -8,8 +8,8 @@ class Apresentante < ApplicationRecord
   CODMUNICIPIO_EMPRESA_COD_APR_PROPRIO = "2304400"
 
   validates :codigo, presence: true, length: { maximum: 6 }
-  validates :nome, length: { maximum: 30 }
-  validates :endereco, length: { maximum: 30 }
+  validates :nome, length: { maximum: 50 }
+  validates :endereco, length: { maximum: 40 }
   validates :fone, length: { maximum: 20 }
   validates :contato, length: { maximum: 40 }
   validates :agencia, length: { maximum: 20 }

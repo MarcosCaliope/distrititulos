@@ -46,6 +46,10 @@ Processos (the actual business workflow):
   (default path from the empresa's `arquivo_mdb`, staging in that empresa's database) (via `mdbtools`, path restricted to
   `SIAC_DADOS_DIR`), a raw copy into staging tables in a `siac` schema that the import creates
   itself, outside `db/schema.rb`. Runs as `ImportacaoTabelaJob`. See `docs/importacao_tabelas.md`.
+- **Conversão do SIAC** (`bin/rails siac:converter SHARD=...`, `ConversaoSiac`) — converts an empresa's
+  `siac.*` staging into the app tables of that empresa's database (never Fortaleza), in one
+  transaction, with a report (truncations, orphans, duplicates, per-year count/sum check).
+  `REFAZER=sim` deletes the previous conversion first. Rules in `docs/conversao_siac.md`.
 
 When adding a model for one of the still-unmapped legacy tables, follow the pattern in
 `app/models/*.rb`: set `self.table_name` and `self.primary_key` explicitly. Composite primary
@@ -79,6 +83,7 @@ bin/rails gestao:empresas          # register in gestão every shard of Applicat
 bin/rails gestao:criar_master EMAIL=... SENHA=... [NOME=...]   # create or promote a master user
 bin/rails empresas:criar_base SHARD=maracanau        # create a new empresa's database from db/schema.rb + reference data
 bin/rails empresas:copiar_referencias SHARD=maracanau  # copy Fortaleza's reference cadastros into empty tables
+bin/rails siac:converter SHARD=maracanau [REFAZER=sim]  # convert the empresa's SIAC staging into the app tables
 ```
 
 CI (`.github/workflows/ci.yml`) runs `brakeman`, `importmap audit`, `rubocop`, and

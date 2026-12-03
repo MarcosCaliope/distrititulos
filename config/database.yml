@@ -45,7 +45,11 @@ development:
   maracanau:
     <<: *primary_development
     database: <%= ENV.fetch("MARACANAU_DB_NAME", "distrititulos_maracanau") %>
-    encoding: WIN1252
+    # A base é criada em WIN1252, como a de Fortaleza (BaseEmpresa lê esta
+    # chave). Não usar `encoding: WIN1252`: no Rails ela também vira o
+    # client_encoding da conexão, e o COPY do ImportadorMdb gravaria os
+    # acentos em dobro.
+    encoding_da_base: WIN1252
     template: template0
   gestao:
     <<: *primary_development

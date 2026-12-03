@@ -48,7 +48,9 @@ class ImportadorMdb
         pg.copy_data("COPY #{staging} (#{lista}) FROM STDIN WITH (FORMAT csv)") do
           registros.each do |registro|
             valores = registro.map { |v| para_win1252(v) } + [ @leitor.caminho ]
-            pg.put_copy_data(CSV.generate_line(valores))
+            # O COPY não converte os bytes: a linha precisa estar no
+            # client_encoding da conexão, senão os acentos são gravados em dobro.
+            pg.put_copy_data(CSV.generate_line(valores).encode(pg.internal_encoding))
             linhas += 1
             @progresso&.avanco(linhas, [ total.to_i, linhas ].max) if (linhas % INTERVALO_PROGRESSO).zero?
           end

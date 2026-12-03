@@ -37,8 +37,8 @@ ActiveRecord::Schema[8.0].define(version: 0) do
   end
 
   create_table "cad_apresenta", primary_key: "codigo", id: { type: :string, limit: 6 }, force: :cascade do |t|
-    t.string "nome", limit: 30
-    t.string "endereco", limit: 30
+    t.string "nome", limit: 50
+    t.string "endereco", limit: 40
     t.string "fone", limit: 20
     t.string "contato", limit: 40
     t.string "agencia", limit: 20
@@ -85,7 +85,7 @@ ActiveRecord::Schema[8.0].define(version: 0) do
     t.string "tipo_doc", limit: 3, null: false
     t.string "cpf_cgc", limit: 14, null: false
     t.string "nome", limit: 50
-    t.string "endereco", limit: 35
+    t.string "endereco", limit: 60
     t.float "qtd_tit"
     t.string "obs", limit: 35
     t.string "numero_ok", limit: 1
@@ -174,7 +174,7 @@ ActiveRecord::Schema[8.0].define(version: 0) do
     t.string "pro_cartorio", limit: 40, null: false
     t.string "pro_email", limit: 150, null: false
     t.string "pro_oficial", limit: 40
-    t.string "pro_fone", limit: 12
+    t.string "pro_fone", limit: 14
     t.string "id_prot_escritura", limit: 4
     t.boolean "ativa_sc_titulos"
     t.string "scopiaemail", limit: 100
@@ -197,7 +197,7 @@ ActiveRecord::Schema[8.0].define(version: 0) do
     t.string "tipo_doc", limit: 3, null: false
     t.string "cpf_cgc", limit: 14, null: false
     t.string "tipo_tit", limit: 2
-    t.string "num_tit", limit: 15, null: false
+    t.string "num_tit", limit: 20, null: false
     t.date "dat_venc"
     t.date "dat_rece", null: false
     t.float "valor", null: false
@@ -210,7 +210,7 @@ ActiveRecord::Schema[8.0].define(version: 0) do
     t.string "status", limit: 2
     t.string "cd_banco", limit: 3
     t.string "cd_agencia", limit: 7
-    t.string "cedente", limit: 45
+    t.string "cedente", limit: 50
     t.string "senddevedor", limit: 45
     t.string "scepdevedor", limit: 8
     t.string "sciddevedor", limit: 20
@@ -226,7 +226,7 @@ ActiveRecord::Schema[8.0].define(version: 0) do
     t.integer "icodirregularidade"
     t.integer "isql"
     t.string "sefeitofalencia", limit: 1
-    t.string "sacador", limit: 45
+    t.string "sacador", limit: 50
     t.index ["cod_apr"], name: "cad_titulos_cod_apr"
     t.index ["cpf_cgc", "dat_rece"], name: "cad_titulos_cpf_cgc_rece2"
     t.index ["dat_dist"], name: "cad_titulos_dat_dist"

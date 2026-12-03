@@ -94,6 +94,7 @@ usuários em "Usuários", marcando a empresa de cada um e as telas que pode abri
   (`distrititulos.mdb` e as de outras empresas) para importá-las neste app: mapeamento de
   tabelas, problemas nos dados e plano de carga.
 - `docs/importacao_tabelas.md` — importação de tabelas da `central` e dos `.mdb` do SIAC.
+- `docs/conversao_siac.md` — conversão do staging do SIAC para as tabelas do app, por empresa.
 - `docs/multiempresa.md` — uma base por empresa, login por empresa e como acrescentar uma
   empresa.
 - `docs/exportacao_titulos.md` — geração dos arquivos de exportação por cartório ×

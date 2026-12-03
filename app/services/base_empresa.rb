@@ -25,7 +25,7 @@ class BaseEmpresa
   def criar
     recusar_base_com_tabelas!
     informar("Criando #{db_config.database} (shard #{shard})...")
-    ActiveRecord::Tasks::DatabaseTasks.create(db_config)
+    ActiveRecord::Tasks::DatabaseTasks.create(config_de_criacao)
     carregar_schema
     copiar_referencias
   end
@@ -54,6 +54,16 @@ class BaseEmpresa
   end
 
   private
+
+  # O encoding da base nova vem de `encoding_da_base` (config/database.yml), e
+  # não de `encoding`, que no Rails também define o client_encoding da conexão.
+  def config_de_criacao
+    encoding = db_config.configuration_hash[:encoding_da_base]
+    return db_config unless encoding
+
+    ActiveRecord::DatabaseConfigurations::HashConfig.new(db_config.env_name, db_config.name,
+                                                         db_config.configuration_hash.merge(encoding: encoding))
+  end
 
   def modelo_da(tabela)
     Class.new(ApplicationRecord) do
