@@ -466,8 +466,9 @@ class RemessaImporter
       marcar.call(1, "Data de Emissao maior que vencimento. Titulo Marcado como Irregular")
     end
 
-    # Opção da empresa, como no SIAC. Título à vista não tem vencimento próprio e fica de fora.
-    if @rejeita_vencido_um_ano && campo(linha, 236, 8) != "99999999" && dt_vencto < 1.year.ago.to_date
+    # Opção da empresa, como no SIAC. Ficam de fora o título à vista, que não tem vencimento próprio, e
+    # os apresentantes isentos (bvalcda).
+    if @rejeita_vencido_um_ano && !@apresentante.bvalcda && campo(linha, 236, 8) != "99999999" && dt_vencto < 1.year.ago.to_date
       marcar.call(50, "Titulo vencido há mais de 1 ano, Marcado como Irregular")
     end
 

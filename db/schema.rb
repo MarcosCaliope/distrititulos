@@ -56,6 +56,7 @@ ActiveRecord::Schema[8.0].define(version: 0) do
     t.boolean "bdistelet"
     t.boolean "bisentos"
     t.boolean "bcenprot"
+    t.boolean "bvalcda"
     t.boolean "bpermitedevedoroutrapraca"
     t.string "sdeposito", limit: 150
     t.index ["codigo"], name: "cad_apresenta_codigo"

@@ -95,7 +95,7 @@ linha no log de importação.
 | 1 | Data de vencimento no futuro (maior que hoje) ou anterior à data de emissão. |
 | 3 | Nome do devedor (posição 298–342) igual ao nome do cedente (posição 20–64) ou ao nome do sacador (posição 65–109). |
 | 7 | Documento do devedor igual ao documento do sacador. |
-| 50 | Vencimento (posição 236–243) há mais de 1 ano, só se a empresa tiver a opção "Rejeita título vencido há mais de 1 ano" (`cad_empresa.brejeitavencidoumano`). Não vale para título à vista (`99999999`). Vem do SIAC, que também isenta os apresentantes com `bValCDA`; o app não tem essa isenção. |
+| 50 | Vencimento (posição 236–243) há mais de 1 ano, só se a empresa tiver a opção "Rejeita título vencido há mais de 1 ano" (`cad_empresa.brejeitavencidoumano`). Não vale para título à vista (`99999999`). Nem para o apresentante marcado com "Aceita título vencido há mais de 1 ano" (`cad_apresenta.bvalcda`, o `bValCDA` do SIAC). |
 | 15 | *(só na linha titular)* Praça de pagamento (posição 275–294) diferente da cidade da empresa (`cad_empresa.scidade`, sem acentos; "FORTALEZA" se estiver vazia) — exceto, só em Fortaleza, para o apresentante `073`. |
 | 15 | *(só na linha titular)* Cidade do devedor (posição 424–443) diferente da cidade da empresa — mesma regra e mesma exceção. |
 | 50 | *(só na linha titular)* Tipo de documento do devedor é CPF e a marca de falência (posição 566) é `"F"` (CPF não pode ser protestado para fins falimentares). |

@@ -167,6 +167,7 @@ class ConversaoSiac
         "scodcompensacao" => compensacao, "tipo" => texto(a["sbanco"]) == "S" ? "B" : "E",
         "scustaantecipada" => a["spagacustaantecipada"], "bdistelet" => booleano(a["bdistelet"]),
         "bisentos" => booleano(a["bisentos"]), "bcenprot" => booleano(a["bcenprot"]),
+        "bvalcda" => booleano(a["bvalcda"]),
         "bpermitedevedoroutrapraca" => texto(a["spermitedevedoroutrapraca"]) == "S"
       }
     end
