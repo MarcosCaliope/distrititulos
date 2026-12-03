@@ -31,4 +31,11 @@ class Titulo < ApplicationRecord
   validates :stipoocorrencia, length: { maximum: 1 }
   validates :sefeitofalencia, length: { maximum: 1 }
   validates :sacador, length: { maximum: 50 }
+
+  # O número do título sem o prefixo de cartório e distribuidor que a distribuição põe no
+  # protocolo: é o que o SIAC escreve nos arquivos (o iCodigo dele).
+  def protocolo_sem_prefixo
+    numero = protocolo.to_s
+    (cartorio.present? && numero.length == 10 ? numero[2..] : numero).sub(/\A0+(?=\d)/, "")
+  end
 end
