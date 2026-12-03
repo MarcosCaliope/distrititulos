@@ -16,6 +16,10 @@
     <div class="alert alert-success">
       Importação concluída com sucesso. <strong><%= state[:titulos_count] %></strong> título(s) importado(s),
       <strong><%= state[:titulos_rejeitados_count] %></strong> rejeitado(s) (marcado(s) irregular).
+      <% if state[:titulos_nao_inseridos_count].to_i.positive? %>
+        <strong><%= state[:titulos_nao_inseridos_count] %></strong> não inserido(s) por causa das críticas
+        (a empresa não insere título rejeitado).
+      <% end %>
     </div>
   <% else %>
     <div class="alert alert-danger">

@@ -124,3 +124,16 @@ UPDATE cad_empresa SET cvalordistrib = (SELECT cvalordistrib::double precision F
 Aplicado em desenvolvimento em `distrititulos` (fica vazio, Fortaleza não usa) e em
 `distrititulos_maracanau` (22,77). **Falta aplicar em produção.**
 
+## 2026-12-03 — Maracanaú: não inserir título rejeitado
+
+Contexto: no SIAC de Maracanaú, `iReorganizaTitulos = 1` (desde 17/01/2017): o título que não passa
+nas críticas não é inserido. O importador passou a respeitar a opção equivalente,
+`cad_empresa.binseretitulorejeitado`, e a conversão a preenche. Na base de desenvolvimento
+`distrititulos_maracanau`, já convertida:
+
+```sql
+UPDATE cad_empresa SET binseretitulorejeitado = (SELECT trim(ireorganizatitulos) <> '1' FROM siac.tblempresa LIMIT 1);
+```
+
+Uma conversão nova, em produção, já grava assim.
+

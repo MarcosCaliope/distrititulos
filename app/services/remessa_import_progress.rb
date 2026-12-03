@@ -35,7 +35,8 @@ class RemessaImportProgress
     state = read.merge(
       status: result.success? ? "success" : "failed",
       titulos_count: result.titulos_count,
-      titulos_rejeitados_count: result.titulos_rejeitados_count
+      titulos_rejeitados_count: result.titulos_rejeitados_count,
+      titulos_nao_inseridos_count: result.titulos_nao_inseridos_count.to_i
     )
     write(state)
     broadcast_progress(state)
@@ -56,7 +57,7 @@ class RemessaImportProgress
   end
 
   def default_state
-    { status: "running", filename: nil, processed: 0, total: 0, titulos_count: 0, titulos_rejeitados_count: 0, log: [] }
+    { status: "running", filename: nil, processed: 0, total: 0, titulos_count: 0, titulos_rejeitados_count: 0, titulos_nao_inseridos_count: 0, log: [] }
   end
 
   def read
