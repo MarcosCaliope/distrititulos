@@ -102,3 +102,18 @@ linha no log de importação.
 Dígito verificador de CPF/CNPJ: o código-fonte original (`DVCPF`/`DVCGC`) não estava
 disponível, então `RemessaImporter#cpf_valido?`/`#cnpj_valido?` implementam os algoritmos
 padrão nacionais (módulo 11) em vez de portar o cálculo original.
+
+## Apresentante fora de Fortaleza (regras do SIAC)
+
+Em Fortaleza, como no legado, o apresentante é achado pelo código de compensação do header
+(posição 2–4) e, se não existir, a remessa é recusada. Nas outras empresas (vindas do SIAC), o
+importador segue o `frmImportaTitulos.frm` do SIAC:
+
+| Portador no header | Como acha o apresentante | Se não existir |
+| --- | --- | --- |
+| `TAB` (remessa da CENPROT) | Pelo nome do header (posição 5–44), sem diferenciar maiúsculas | Cadastra com esse nome, código de compensação `1000 + código`, CNPJ zerado, CENPROT e distribuição eletrônica |
+| Qualquer outro | Pelo código de compensação | Cadastra com o portador como código de compensação; nome, CNPJ e custas antecipadas da primeira linha de título (cedente, documento do sacador, posição 566 = `P`/`A`) |
+
+O apresentante cadastrado é banco (`tipo = "B"`), e o `cod_apr` dos títulos é o código de
+compensação dele. Se a remessa for recusada depois, o cadastro é desfeito com o resto.
+

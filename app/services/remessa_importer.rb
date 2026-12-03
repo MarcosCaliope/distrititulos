@@ -24,6 +24,8 @@ class RemessaImporter
   # Apresentante de Fortaleza isento da regra da praça; só vale lá, porque em outra
   # empresa o mesmo código é outro apresentante.
   APRESENTANTE_SEM_REGRA_PRACA = "073"
+  # Portador das remessas que vêm da CENPROT (central nacional de protesto).
+  PORTADOR_CENPROT = "TAB"
   ESPECIES_INDICACAO = %w[DMI DRI CBI].freeze
 
   # on_progress, if given, is called after every log line with
@@ -97,16 +99,19 @@ class RemessaImporter
     falha!("Importação falhou - Registro header esperado") if campo(header, 1, 1) != "0"
 
     codigo_compensacao = campo(header, 2, 3)
-    apresentante = resolver_apresentante(codigo_compensacao)
-    unless apresentante
-      falha!("Atenção !!! Apresentante/Banco não Cadastrado com o codigo= #{codigo_compensacao}, Verifique")
-    end
-    @apresentante = apresentante
-
     empresa = Empresa.take
     falha!("Importação falhou - Empresa não cadastrada. Cadastre a Empresa antes de importar remessas") unless empresa
     @empresa_fortaleza = empresa.scodmunicipio == CODMUNICIPIO_EMPRESA_COD_APR_PROPRIO
     @cidade_empresa = I18n.transliterate(empresa.scidade.to_s).strip.upcase.presence || CIDADE_EMPRESA
+
+    apresentante = resolver_apresentante(codigo_compensacao, header)
+    # Fora de Fortaleza, como o SIAC (frmImportaTitulos.frm): apresentante novo é cadastrado
+    # na hora. Em Fortaleza, como o legado, a remessa é recusada.
+    apresentante ||= cadastrar_apresentante_siac(codigo_compensacao, header, linhas[1]) unless @empresa_fortaleza
+    unless apresentante
+      falha!("Atenção !!! Apresentante/Banco não Cadastrado com o codigo= #{codigo_compensacao}, Verifique")
+    end
+    @apresentante = apresentante
     @cod_apr = if @empresa_fortaleza
       @apresentante.codigo
     else
@@ -180,8 +185,35 @@ class RemessaImporter
     grava_log("Arquivo de remessa consistente - Pronto para iniciar importação")
   end
 
-  def resolver_apresentante(codigo_compensacao)
+  # Remessa da CENPROT (portador "TAB"), fora de Fortaleza: o SIAC acha o apresentante pelo
+  # nome do header (posição 5, 40 caracteres), porque o portador não identifica ninguém.
+  def resolver_apresentante(codigo_compensacao, header)
+    if !@empresa_fortaleza && codigo_compensacao.strip == PORTADOR_CENPROT
+      nome = campo(header, 5, 40).strip
+      return Apresentante.where("upper(trim(nome)) = ?", nome.upcase).first
+    end
+
     Apresentante.find_by(scodcompensacao: codigo_compensacao)
+  end
+
+  # Cadastra o apresentante que a remessa traz e ainda não existe, como o SIAC:
+  # - CENPROT: nome do header e código de compensação 1000 + código do apresentante;
+  # - outro portador: o próprio portador como código de compensação, e nome, CNPJ e custas
+  #   antecipadas da primeira linha de título (cedente, documento do sacador, posição 566).
+  def cadastrar_apresentante_siac(codigo_compensacao, header, primeira_linha)
+    codigo = Apresentante.pluck(:codigo).grep(/\A\d+\z/).map(&:to_i).max.to_i + 1
+    detalhe = primeira_linha.to_s
+    atributos =
+      if codigo_compensacao.strip == PORTADOR_CENPROT
+        { nome: campo(header, 5, 40).strip, scodcompensacao: (1000 + codigo).to_s, scnpj: "0" * 14, bcenprot: true }
+      else
+        { nome: campo(detalhe, 20, 45).strip, scodcompensacao: codigo_compensacao.strip, scnpj: campo(detalhe, 110, 14).strip,
+          scustaantecipada: %w[P A].include?(campo(detalhe, 566, 1)) ? "S" : "N" }
+      end
+    apresentante = Apresentante.create!(atributos.merge(codigo: codigo.to_s, tipo: "B", bdistelet: true,
+                                                       bpermitedevedoroutrapraca: false))
+    grava_log("Cadastrando o Apresentante #{apresentante.codigo} - #{apresentante.nome} (código de compensação #{apresentante.scodcompensacao})")
+    apresentante
   end
 
   # --- Importação de fato ---------------------------------------------------
