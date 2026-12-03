@@ -26,6 +26,8 @@ class RemessaImporter
   # Apresentante de Fortaleza isento da regra da praça; só vale lá, porque em outra
   # empresa o mesmo código é outro apresentante.
   APRESENTANTE_SEM_REGRA_PRACA = "073"
+  # Endereço sem número: "SN", "S/N" e "S?N", como no legado, e também "S N", "S.N." e "SEM NUMERO".
+  ENDERECO_SEM_NUMERO = %r{S/?\??N|\bS[. ]+N\b|\bSEM NUMERO\b}
   # Portador das remessas que vêm da CENPROT (central nacional de protesto).
   PORTADOR_CENPROT = "TAB"
   ESPECIES_INDICACAO = %w[DMI DRI CBI].freeze
@@ -444,7 +446,7 @@ class RemessaImporter
       marcar.call(6, "Endereço do Devedor Insuficiente")
     elsif endereco_devedor.length < 5
       marcar.call(6, "Endereço do Devedor Menor que 5 posições")
-    elsif !endereco_devedor.match?(/\d/) && !endereco_devedor.upcase.match?(%r{S/?\??N})
+    elsif !endereco_devedor.match?(/\d/) && !endereco_devedor.upcase.match?(ENDERECO_SEM_NUMERO)
       marcar.call(6, "Endereço do Devedor não contem número")
     end
 
