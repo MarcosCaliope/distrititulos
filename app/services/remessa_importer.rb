@@ -17,8 +17,12 @@ class RemessaImporter
     end
   end
 
+  # Praça de pagamento e cidade do devedor são comparadas com a cidade da empresa
+  # (cad_empresa.scidade); este é só o valor quando ela está vazia.
   CIDADE_EMPRESA = "FORTALEZA"
   CODMUNICIPIO_EMPRESA_COD_APR_PROPRIO = "2304400"
+  # Apresentante de Fortaleza isento da regra da praça; só vale lá, porque em outra
+  # empresa o mesmo código é outro apresentante.
   APRESENTANTE_SEM_REGRA_PRACA = "073"
   ESPECIES_INDICACAO = %w[DMI DRI CBI].freeze
 
@@ -101,7 +105,9 @@ class RemessaImporter
 
     empresa = Empresa.take
     falha!("Importação falhou - Empresa não cadastrada. Cadastre a Empresa antes de importar remessas") unless empresa
-    @cod_apr = if empresa.scodmunicipio == CODMUNICIPIO_EMPRESA_COD_APR_PROPRIO
+    @empresa_fortaleza = empresa.scodmunicipio == CODMUNICIPIO_EMPRESA_COD_APR_PROPRIO
+    @cidade_empresa = I18n.transliterate(empresa.scidade.to_s).strip.upcase.presence || CIDADE_EMPRESA
+    @cod_apr = if @empresa_fortaleza
       @apresentante.codigo
     else
       @apresentante.scodcompensacao
@@ -209,9 +215,12 @@ class RemessaImporter
     grava_log("Importação concluída. Total de títulos: #{@titulos_count}")
   end
 
+  # codapr igual ao cod_apr do título: é por essa chave (codapr, arquivo, sequencial)
+  # que a exportação acha a linha original. Em Fortaleza é o código do apresentante;
+  # nas outras empresas, o código de compensação.
   def grava_remessa(linha, sequencial, icodirreg: 0, situacao: nil, tipo_tit: nil)
     Remessa.create!(
-      codapr: @apresentante.codigo,
+      codapr: @cod_apr,
       datarem: Date.current,
       isql: sequencial,
       situacao: situacao,
@@ -228,13 +237,13 @@ class RemessaImporter
 
     criticas = avaliar_criticas(linha, tipo_doc_devedor, doc_devedor, principal: true)
 
-    devedor = garantir_devedor(tipo_doc_devedor, doc_devedor, linha)
+    devedor = garantir_devedor(tipo_doc_devedor, documento_gravado(tipo_doc_devedor, doc_devedor), linha)
 
     protocolo = ApplicationRecord.connection.select_value("SELECT nextval('seq_protocolo')").to_s
 
     Titulo.create!(
       tipo_doc: tipo_doc_devedor,
-      cpf_cgc: doc_devedor,
+      cpf_cgc: documento_gravado(tipo_doc_devedor, doc_devedor),
       tipo_tit: criticas[:tipo_tit],
       num_tit: campo(linha, 217, 11).strip,
       dat_venc: criticas[:dt_vencto],
@@ -274,11 +283,11 @@ class RemessaImporter
     tipo_doc_devedor = tipo_documento(campo(linha, 343, 3))
     doc_devedor = campo(linha, 346, 14).strip
     criticas = avaliar_criticas(linha, tipo_doc_devedor, doc_devedor, principal: false)
-    garantir_devedor(tipo_doc_devedor, doc_devedor, linha)
+    garantir_devedor(tipo_doc_devedor, documento_gravado(tipo_doc_devedor, doc_devedor), linha)
 
     DevedorSolidario.create!(
       tipo_doc: tipo_doc_devedor,
-      cpf_cgc: doc_devedor,
+      cpf_cgc: documento_gravado(tipo_doc_devedor, doc_devedor),
       protocolo: protocolo,
       snumtitulo: campo(linha, 217, 11).strip,
       snossonumero: campo(linha, 199, 15),
@@ -297,6 +306,15 @@ class RemessaImporter
     when "002" then "CPF"
     else "CI"
     end
+  end
+
+  # Como o sistema legado grava: CPF/CNPJ numérico sem zeros à esquerda (o arquivo
+  # traz 14 posições). CNPJ alfanumérico e RG ficam como vieram. A validação do
+  # documento usa o valor completo, antes disto.
+  def documento_gravado(tipo_doc, documento)
+    return documento unless %w[CPF CGC].include?(tipo_doc) && documento.match?(/\A\d+\z/)
+
+    documento.sub(/\A0+(?=\d)/, "")
   end
 
   def garantir_devedor(tipo_doc, cpf_cgc, linha)
@@ -409,12 +427,12 @@ class RemessaImporter
 
     praca = campo(linha, 275, 20).strip.upcase
     cidade_devedor = campo(linha, 424, 20).strip.upcase
-    apresentante_isento = @apresentante.codigo == APRESENTANTE_SEM_REGRA_PRACA
+    apresentante_isento = @empresa_fortaleza && @apresentante.codigo == APRESENTANTE_SEM_REGRA_PRACA
 
-    if praca != CIDADE_EMPRESA && !apresentante_isento
+    if I18n.transliterate(praca) != @cidade_empresa && !apresentante_isento
       marcar.call(15, "Praça de Pagamento diferente")
     end
-    if cidade_devedor != CIDADE_EMPRESA && !apresentante_isento
+    if I18n.transliterate(cidade_devedor) != @cidade_empresa && !apresentante_isento
       marcar.call(15, "Cidade do Devedor diferente")
     end
     if tipo_doc_devedor == "CPF" && campo(linha, 566, 1) == "F"
@@ -440,8 +458,10 @@ class RemessaImporter
     end
   end
 
+  # O campo do documento tem 14 posições: o CPF vem com zeros à esquerda, que saem
+  # antes de conferir os 11 dígitos.
   def cpf_valido?(cpf)
-    cpf = cpf.to_s.gsub(/\D/, "").rjust(11, "0")
+    cpf = cpf.to_s.gsub(/\D/, "").sub(/\A0+(?=\d{11})/, "").rjust(11, "0")
     return false if cpf.length != 11 || cpf.chars.uniq.length == 1
 
     [ 9, 10 ].each do |tamanho|
