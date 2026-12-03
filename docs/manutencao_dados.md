@@ -146,3 +146,15 @@ produção:**
 ```sql
 ALTER TABLE cad_empresa ADD COLUMN brejeitavencidoumano boolean;
 ```
+
+## 2026-12-03 — `cad_apresenta.bvalcda`
+
+Isenta o apresentante da rejeição de título vencido há mais de 1 ano (o `bValCDA` do SIAC). A conversão
+preenche. Aplicado em desenvolvimento em `distrititulos` e `distrititulos_maracanau`. **Falta aplicar em
+produção:**
+
+```sql
+ALTER TABLE cad_apresenta ADD COLUMN bvalcda boolean;
+-- Só em base já convertida do SIAC (Maracanaú em desenvolvimento, 9 apresentantes isentos):
+UPDATE cad_apresenta a SET bvalcda = (trim(s.bvalcda) = '1') FROM siac.tblapresentantes s WHERE trim(s.icodigo) = a.codigo;
+```

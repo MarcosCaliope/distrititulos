@@ -50,7 +50,7 @@ class ApresentantesController < ApplicationController
     params.require(:apresentante).permit(
       :codigo, :nome, :endereco, :fone, :contato, :agencia, :tipo, :convenio, :scustaantecipada,
       :scodcompensacao, :bcra, :scnpj, :scep, :scidade, :sestado, :scontato, :sfone,
-      :bdistelet, :bisentos, :bcenprot, :bpermitedevedoroutrapraca
+      :bdistelet, :bisentos, :bcenprot, :bvalcda, :bpermitedevedoroutrapraca
     )
   end
 end

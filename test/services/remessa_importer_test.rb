@@ -129,6 +129,13 @@ class RemessaImporterTest < ActiveSupport::TestCase
     end
   end
 
+  test "apresentante isento aceita título vencido há mais de 1 ano" do
+    na_maracanau { Apresentante.find("3").update!(bvalcda: true) }
+    travel_to(Time.zone.local(2027, 6, 1, 12)) { importar(cidade: "Maracanaú", municipio: "2307650", rejeita_vencido: true) }
+
+    assert_equal 0, na_maracanau { Titulo.sole.icodirregularidade }
+  end
+
   test "endereço sem número precisa dizer que não tem número" do
     { "RUA A SN" => 0, "RUA A S/N" => 0, "RUA A S?N" => 0, "RUA A S N" => 0, "RUA A S.N." => 0, "RUA A, S. N. CENTRO" => 0,
       "Rua A Sem Numero" => 0, "RUA A" => 6, "RUA DAS NEVES" => 6, "RUA SEM NOME" => 6 }.each do |endereco, irregularidade|
