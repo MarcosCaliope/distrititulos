@@ -114,9 +114,19 @@ ambos.
   `cad_titulos`, incluindo `cedente` (posição 20) e `sacador` (posição 65), como o VB6 grava.
   CPF/CNPJ numérico do devedor é gravado sem zeros à esquerda (o arquivo traz 14 posições), como
   o VB6 gravava; CNPJ alfanumérico e RG ficam como vieram.
+- **Título com crítica**: depende de `cad_empresa.binseretitulorejeitado` ("Insere título
+  rejeitado", no cadastro de Empresas). Ligada ou vazia (Fortaleza), o título entra como irregular
+  (`tipo_tit = "*"`). Desligada (empresas do SIAC com `iReorganizaTitulos = 1`, como Maracanaú), o
+  título não é inserido, não consome protocolo nem cria devedor, e os solidários dele também ficam
+  de fora. Nos dois casos, as linhas ficam em `tblremessas` com a irregularidade (`icodirreg`) e a
+  ocorrência `5` (`situacao`), que é o que o arquivo de confirmação precisa para devolver os
+  registros não inseridos. **O app ainda não gera o arquivo de confirmação.**
 - **Linha solidária**: reaproveita o `protocolo` da última linha titular do mesmo arquivo e
-  insere em `tbldevedorsolidario`. Não passa por nenhuma crítica (só a linha titular, posição
-  297 = `"1"`, é validada) e por isso nunca marca o título principal como irregular.
+  insere em `tbldevedorsolidario`. Só o título principal (posição 297 = `"1"`) passa pelas
+  críticas: se ele entra, os solidários são gravados e nunca o tornam irregular (decisão do usuário,
+  03/12/2026). O legado de Fortaleza fazia diferente: um solidário com crítica rejeitava o título
+  inteiro (`frmImpTitulos.frm`). Por isso a confirmação do app diverge da do legado nesses casos
+  (16 dos 1.979 títulos de `C0671111.261`).
 - **Toda linha** (header, título, trailer): grava uma cópia em `tblremessas`, com `codapr` igual
   ao `cod_apr` gravado nos títulos (o código do apresentante em Fortaleza, o código de compensação
   nas outras empresas): é por essa chave que a exportação acha a linha original.

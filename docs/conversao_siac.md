@@ -21,7 +21,7 @@ não ser com `REFAZER=sim`. Com ele, a conversão antes apaga `tbldevedorsolidar
 
 | Passo | Destino | Regra |
 | --- | --- | --- |
-| Empresa | `cad_empresa` (`emp_id = "1"`) | De `tblEmpresa`; `scodmunicipio` faz o app tratar a empresa como fora de Fortaleza |
+| Empresa | `cad_empresa` (`emp_id = "1"`) | De `tblEmpresa`; `scodmunicipio` faz o app tratar a empresa como fora de Fortaleza. `binseretitulorejeitado` fica desligada quando `iReorganizaTitulos = 1` |
 | Cartórios | `cad_protesto`, `cad_distribuidor` | Um `cad_protesto` por cartório (`pro_id` = `iCodigo`), **sem e-mail**: preencher em Protestos antes de exportar. Participa do sorteio (`ativa_sc_titulos`) quem não é eventual (`sEventual <> "S"`). Um distribuidor só (`dis_id = "1"`), a própria empresa |
 | Naturezas | `cad_tipostit` | Pela sigla; siglas que faltam são criadas com o próximo código, como faz o `RemessaImporter` |
 | Apresentantes | `cad_apresenta` | `codigo` = `iCodigo`. `scodcompensacao` = `sCodCompensacao` quando preenchido, senão `iCodCompensacao` com 3 dígitos. `tipo` = `B` se `sBanco = S`, senão `E` |

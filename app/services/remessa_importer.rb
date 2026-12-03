@@ -11,7 +11,9 @@
 class RemessaImporter
   class ImportError < StandardError; end
 
-  Result = Struct.new(:success, :log, :titulos_count, :titulos_rejeitados_count, keyword_init: true) do
+  # titulos_rejeitados_count: gravados como irregulares. titulos_nao_inseridos_count: com crítica e
+  # não gravados, quando a empresa não insere título rejeitado (cad_empresa.binseretitulorejeitado).
+  Result = Struct.new(:success, :log, :titulos_count, :titulos_rejeitados_count, :titulos_nao_inseridos_count, keyword_init: true) do
     def success?
       success
     end
@@ -35,6 +37,7 @@ class RemessaImporter
     @content = content.to_s
     @log = []
     @titulos_count = 0
+    @titulos_nao_inseridos_count = 0
     @on_progress = on_progress
     @total_linhas = 0
     @processed_linhas = 0
@@ -48,9 +51,10 @@ class RemessaImporter
       importar!(linhas)
     end
     titulos_rejeitados_count = Titulo.where(snomearquivotexto: @filename, tipo_tit: "*").count
-    Result.new(success: true, log: @log, titulos_count: @titulos_count, titulos_rejeitados_count: titulos_rejeitados_count)
+    Result.new(success: true, log: @log, titulos_count: @titulos_count, titulos_rejeitados_count: titulos_rejeitados_count,
+               titulos_nao_inseridos_count: @titulos_nao_inseridos_count)
   rescue ImportError
-    Result.new(success: false, log: @log, titulos_count: 0, titulos_rejeitados_count: 0)
+    Result.new(success: false, log: @log, titulos_count: 0, titulos_rejeitados_count: 0, titulos_nao_inseridos_count: 0)
   end
 
   private
@@ -102,6 +106,7 @@ class RemessaImporter
     empresa = Empresa.take
     falha!("Importação falhou - Empresa não cadastrada. Cadastre a Empresa antes de importar remessas") unless empresa
     @empresa_fortaleza = empresa.scodmunicipio == CODMUNICIPIO_EMPRESA_COD_APR_PROPRIO
+    @insere_rejeitado = empresa.binseretitulorejeitado != false
     @cidade_empresa = I18n.transliterate(empresa.scidade.to_s).strip.upcase.presence || CIDADE_EMPRESA
 
     apresentante = resolver_apresentante(codigo_compensacao, header)
@@ -220,6 +225,7 @@ class RemessaImporter
 
   def importar!(linhas)
     ultimo_protocolo = nil
+    criticas_titulo = nil
 
     linhas.each_with_index do |linha, index|
       tipo = campo(linha, 1, 1)
@@ -233,10 +239,15 @@ class RemessaImporter
       when "1"
         grava_log("Gravando Título - Sequencial: #{sequencial}")
         if campo(linha, 297, 1) == "1"
-          ultimo_protocolo, criticas = inserir_titulo(linha, sequencial)
+          ultimo_protocolo, criticas_titulo = inserir_titulo(linha, sequencial)
+        elsif ultimo_protocolo.nil? && criticas_titulo
+          # Solidário de um título que não foi inserido: também fica só em tblremessas.
+          grava_log("Devedor solidário de título não inserido - Sequencial: #{sequencial}")
         else
-          criticas = inserir_devedor_solidario(linha, sequencial, ultimo_protocolo)
+          inserir_devedor_solidario(linha, sequencial, ultimo_protocolo)
         end
+        # Só o título principal passa pelas críticas; o solidário repete a decisão dele.
+        criticas = criticas_titulo
         grava_remessa(linha, sequencial, icodirreg: criticas[:icodirreg], situacao: criticas[:stipoocorrencia], tipo_tit: criticas[:tipo_tit])
       when "9"
         grava_log("Lendo registro Trailler")
@@ -263,11 +274,20 @@ class RemessaImporter
     )
   end
 
+  # Devolve o protocolo (nil quando o título não foi inserido) e as críticas.
   def inserir_titulo(linha, sequencial)
     tipo_doc_devedor = tipo_documento(campo(linha, 343, 3))
     doc_devedor = campo(linha, 346, 14).strip
-
     criticas = avaliar_criticas(linha, tipo_doc_devedor, doc_devedor, principal: true)
+
+    # Empresa que não insere título rejeitado (iReorganizaTitulos = 1 no SIAC): o título com crítica
+    # não é gravado nem consome protocolo. A linha fica em tblremessas com a irregularidade, para a
+    # confirmação da remessa.
+    if criticas[:tipo_tit] == "*" && !@insere_rejeitado
+      @titulos_nao_inseridos_count += 1
+      grava_log("Título não inserido por causa das críticas - Sequencial: #{sequencial}")
+      return [ nil, criticas ]
+    end
 
     devedor = garantir_devedor(tipo_doc_devedor, documento_gravado(tipo_doc_devedor, doc_devedor), linha)
 
@@ -328,8 +348,6 @@ class RemessaImporter
       sregistro: linha,
       isql: sequencial
     )
-
-    criticas
   end
 
   def tipo_documento(codigo)

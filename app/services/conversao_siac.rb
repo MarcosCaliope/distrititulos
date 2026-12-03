@@ -98,7 +98,9 @@ class ConversaoSiac
       "imodeloctd" => inteiro(e["imodeloctd"]), "snolivro" => e["slivro"], "ifolha" => inteiro(e["ifolha"]),
       "iqtdefolhas" => inteiro(e["iqtdefolhas"]), "iqtdetitulosporfolha" => inteiro(e["iqtdetitulosfolha"]),
       "scodmunicipio" => e["scodmunicipio"], "bselodigital" => booleano(e["bselodigital"]),
-      "cvalordistrib" => e["cvalordistrib"]&.to_f
+      "cvalordistrib" => e["cvalordistrib"]&.to_f,
+      # iReorganizaTitulos = 1: o SIAC não insere o título que não passa nas críticas.
+      "binseretitulorejeitado" => texto(e["ireorganizatitulos"]) != "1"
     } ])
     informar("cad_empresa: #{texto(e['snomeempresa'])} (município #{texto(e['scodmunicipio'])}).")
   end
