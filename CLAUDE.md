@@ -236,7 +236,9 @@ Ported from the `agetur` app (`../agetur`), adapted to one database per empresa:
   fixed-width file, runs structural validations that abort the whole import (nothing is
   written) if they fail, then per-título validations ("críticas") that don't abort — they just
   mark that título irregular (`tipo_tit = "*"`, `icodirregularidade` set) and keep going, same
-  as the original. Everything is wrapped in one `ActiveRecord::Base.transaction` (a deliberate
+  as the original. One exception: an unknown espécie (position 214) doesn't mark the título
+  irregular; it is created in `cad_tipostit` with the next numeric code
+  (`RemessaImporter#criar_tipo_tit`). Everything is wrapped in one `ApplicationRecord.transaction` (a deliberate
   change from the original, which wrote row-by-row with no transaction). Full field layout and
   what gets written is documented in `docs/importacao_remessas.md`; the complete, ordered list
   of validations (structural and per-título) and irregularidade codes is in
