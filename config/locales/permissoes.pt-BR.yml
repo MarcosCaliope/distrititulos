@@ -6,6 +6,7 @@ pt-BR:
       apresentantes: "Apresentantes"
       atos: "Atos"
       bancos: "Bancos"
+      confirmacoes: "Confirmação de remessa"
       devedor_solidarios: "Devedores solidários"
       devedores: "Devedores"
       distribuicoes: "Distribuição de títulos"
@@ -41,6 +42,8 @@ pt-BR:
       distribuicoes:
         create: "Distribuir"
         desfazer: "Desfazer distribuição"
+      confirmacoes:
+        create: "Gerar confirmação"
       exportacoes:
         create: "Exportar"
         enviar_email: "Enviar e-mail"

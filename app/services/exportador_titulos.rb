@@ -551,13 +551,7 @@ class ExportadorTitulos
     conexao = ApplicationRecord.connection
     return nil unless conexao.table_exists?("siac.tbltitulos")
 
-    conexao.select_one("SELECT numeroremessa, sagenciacentralizadora FROM siac.tbltitulos WHERE trim(icodigo) = #{conexao.quote(protocolo_cru(titulo))} LIMIT 1")
-  end
-
-  # O SIAC escreve o protocolo sem o prefixo de cartório e distribuidor (é o iCodigo dele).
-  def protocolo_cru(titulo)
-    protocolo = titulo.protocolo.to_s
-    (titulo.cartorio.present? && protocolo.length == 10 ? protocolo[2..] : protocolo).sub(/\A0+(?=\d)/, "")
+    conexao.select_one("SELECT numeroremessa, sagenciacentralizadora FROM siac.tbltitulos WHERE trim(icodigo) = #{conexao.quote(titulo.protocolo_sem_prefixo)} LIMIT 1")
   end
 
   # D + código com 6 posições + ddmm + cartório + "." + aa + "1" (ex.: D00397104083.261).
@@ -582,7 +576,7 @@ class ExportadorTitulos
 
     linha = linha.dup
     linha[1, 3] = no_portador
-    linha[447, 10] = campo_numerico(protocolo_cru(titulo), 10)
+    linha[447, 10] = campo_numerico(titulo.protocolo_sem_prefixo, 10)
     linha[458, 8] = (titulo.dat_dist || @dat_distribuicao).strftime("%d%m%Y")
     linha[466, 10] = "0" * 10
     linha[476, 1] = " "
@@ -633,7 +627,7 @@ class ExportadorTitulos
     linha << campo_string(texto(titulo.sciddevedor), 20)
     linha << campo_string(titulo.sufdevedor, 2)
     linha << campo_numerico(titulo.cartorio, 2)
-    linha << campo_numerico(protocolo_cru(titulo), 10)
+    linha << campo_numerico(titulo.protocolo_sem_prefixo, 10)
     linha << " "
     linha << (titulo.dat_dist || @dat_distribuicao).strftime("%d%m%Y")
     linha << ("0" * 10) << " " << ("0" * 8) << "  "

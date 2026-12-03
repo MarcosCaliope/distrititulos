@@ -176,6 +176,12 @@
   </div>
 
   <div class="mb-3 form-check">
+    <%= f.check_box :brejeitavencidoumano, class: "form-check-input" %>
+    <%= f.label :brejeitavencidoumano, "Rejeita título vencido há mais de 1 ano", class: "form-check-label" %>
+    <div class="form-text">Na importação de remessa. Não vale para título à vista.</div>
+  </div>
+
+  <div class="mb-3 form-check">
     <%= f.check_box :bselodigital, class: "form-check-input" %>
     <%= f.label :bselodigital, "Selo digital", class: "form-check-label" %>
   </div>

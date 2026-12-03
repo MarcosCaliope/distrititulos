@@ -1,0 +1,35 @@
+<h1 class="mb-3">Confirmação de remessa</h1>
+
+<p class="text-muted">
+  Gera o arquivo que devolve ao banco a decisão de cada título da remessa: aceito, com cartório e
+  protocolo, ou rejeitado, com a irregularidade. Os títulos precisam estar distribuídos.
+</p>
+
+<%= form_with url: new_confirmacao_path, method: :get, class: "row g-2 align-items-end mb-4" do %>
+  <div class="col-auto">
+    <%= label_tag :data, "Data da importação", class: "form-label" %>
+    <%= date_field_tag :data, @data, class: "form-control" %>
+  </div>
+  <div class="col-auto">
+    <%= submit_tag "Listar remessas", name: nil, class: "btn btn-outline-primary" %>
+  </div>
+<% end %>
+
+<% if @arquivos.any? %>
+  <table class="table table-striped align-middle">
+    <thead><tr><th>Remessa</th><th></th></tr></thead>
+    <tbody>
+      <% @arquivos.each do |arquivo| %>
+        <tr>
+          <td><%= arquivo %></td>
+          <td class="text-end">
+            <%= button_to "Baixar confirmação", confirmacoes_path, params: { nome_arquivo: arquivo, data: @data },
+                  class: "btn btn-sm btn-primary", form: { data: { turbo: false } } %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+<% else %>
+  <p class="text-muted">Nenhuma remessa importada em <%= formatar_data(@data) %>.</p>
+<% end %>

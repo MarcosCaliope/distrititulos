@@ -46,6 +46,7 @@ Rails.application.routes.draw do
       delete :cancel
     end
   end
+  resources :confirmacoes, only: %i[new create]
   resources :importacao_tabelas, only: %i[new create show]
   resources :distribuicoes, only: %i[new create] do
     collection do

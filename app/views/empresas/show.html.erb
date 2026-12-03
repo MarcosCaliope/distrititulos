@@ -41,6 +41,7 @@
     <li class="list-group-item"><strong>Quantidade de folhas:</strong> <%= @empresa.iqtdefolhas %></li>
     <li class="list-group-item"><strong>Títulos por folha:</strong> <%= @empresa.iqtdetitulosporfolha %></li>
     <li class="list-group-item"><strong>Insere título rejeitado:</strong> <%= @empresa.binseretitulorejeitado ? "Sim" : "Não" %></li>
+    <li class="list-group-item"><strong>Rejeita título vencido há mais de 1 ano:</strong> <%= @empresa.brejeitavencidoumano ? "Sim" : "Não" %></li>
     <li class="list-group-item"><strong>Selo digital:</strong> <%= @empresa.bselodigital ? "Sim" : "Não" %></li>
     <li class="list-group-item"><strong>Servidor SMTP:</strong> <%= @empresa.ssmtphost %></li>
     <li class="list-group-item"><strong>Porta SMTP:</strong> <%= @empresa.ismtpporta %></li>

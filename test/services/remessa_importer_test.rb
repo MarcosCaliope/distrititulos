@@ -113,6 +113,22 @@ class RemessaImporterTest < ActiveSupport::TestCase
     end
   end
 
+  test "rejeita título vencido há mais de 1 ano só quando a empresa pede, e nunca o à vista" do
+    # A remessa de teste vence em 01/02/2026.
+    { [ true, "01022026", "2027-02-02" ] => 50, [ true, "01022026", "2027-02-01" ] => 0,
+      [ true, "99999999", "2027-06-01" ] => 0, [ false, "01022026", "2027-06-01" ] => 0 }.each do |(opcao, vencimento, hoje), irregularidade|
+      na_maracanau do
+        Titulo.delete_all
+        Remessa.delete_all
+        Empresa.delete_all
+      end
+      travel_to(Time.zone.parse("#{hoje} 12:00")) do
+        importar(cidade: "Maracanaú", municipio: "2307650", vencimento: vencimento, rejeita_vencido: opcao)
+      end
+      assert_equal irregularidade, na_maracanau { Titulo.sole.icodirregularidade }, [ opcao, vencimento, hoje ].inspect
+    end
+  end
+
   private
 
   def seq_protocolo
@@ -124,20 +140,20 @@ class RemessaImporterTest < ActiveSupport::TestCase
   end
 
   def importar(cidade:, municipio:, portador: "399", nome: "BANCO HSBC S/A", insere_rejeitado: nil, com_solidario: false,
-               endereco_solidario: "RUA B 456")
+               endereco_solidario: "RUA B 456", vencimento: "01022026", rejeita_vencido: nil)
     na_maracanau do
       Empresa.create!(emp_id: "1", snome: "CARTÓRIO DE TESTE", scidade: cidade, scodmunicipio: municipio,
-                      binseretitulorejeitado: insere_rejeitado)
+                      binseretitulorejeitado: insere_rejeitado, brejeitavencidoumano: rejeita_vencido)
       RemessaImporter.new(filename: ARQUIVO, content: remessa(portador: portador, nome: nome, com_solidario: com_solidario,
-                                                                     endereco_solidario: endereco_solidario)).call
+                                                                     endereco_solidario: endereco_solidario, vencimento: vencimento)).call
     end
   end
 
-  def remessa(portador: "399", nome: "BANCO HSBC S/A", com_solidario: false, endereco_solidario: "RUA B 456")
+  def remessa(portador: "399", nome: "BANCO HSBC S/A", com_solidario: false, endereco_solidario: "RUA B 456", vencimento: "01022026")
     header = linha("0", portador, { 5 => nome, 72 => "0001", 76 => "0000", 80 => "0001", 597 => "0001" })
     titulo = linha("1", portador, {
       20 => "CEDENTE LTDA", 65 => "SACADOR LTDA", 110 => "11222333000181", 214 => "DM", 217 => "123",
-      228 => "01012026", 236 => "01022026", 247 => "00000000010000", 275 => "MARACANAU", 297 => "1",
+      228 => "01012026", 236 => vencimento, 247 => "00000000010000", 275 => "MARACANAU", 297 => "1",
       298 => "FULANO DE TAL", 343 => "002", 346 => "00000000000191", 371 => "RUA A 123", 416 => "61900000",
       424 => "MARACANAU", 444 => "CE", 597 => "0002"
     })

@@ -137,3 +137,12 @@ UPDATE cad_empresa SET binseretitulorejeitado = (SELECT trim(ireorganizatitulos)
 
 Uma conversão nova, em produção, já grava assim.
 
+## 2026-12-03 — `cad_empresa.brejeitavencidoumano`
+
+Opção da empresa para rejeitar, na importação, título vencido há mais de 1 ano. Vazia = não rejeita.
+Aplicado em desenvolvimento em `distrititulos` e `distrititulos_maracanau`. **Falta aplicar em
+produção:**
+
+```sql
+ALTER TABLE cad_empresa ADD COLUMN brejeitavencidoumano boolean;
+```

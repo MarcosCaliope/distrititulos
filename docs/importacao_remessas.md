@@ -120,7 +120,7 @@ ambos.
   título não é inserido, não consome protocolo nem cria devedor, e os solidários dele também ficam
   de fora. Nos dois casos, as linhas ficam em `tblremessas` com a irregularidade (`icodirreg`) e a
   ocorrência `5` (`situacao`), que é o que o arquivo de confirmação precisa para devolver os
-  registros não inseridos. **O app ainda não gera o arquivo de confirmação.**
+  registros não inseridos. Ver `docs/confirmacao_remessas.md`.
 - **Linha solidária**: reaproveita o `protocolo` da última linha titular do mesmo arquivo e
   insere em `tbldevedorsolidario`. Só o título principal (posição 297 = `"1"`) passa pelas
   críticas: se ele entra, os solidários são gravados e nunca o tornam irregular (decisão do usuário,
