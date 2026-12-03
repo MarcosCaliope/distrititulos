@@ -129,6 +129,15 @@ class RemessaImporterTest < ActiveSupport::TestCase
     end
   end
 
+  test "endereço sem número precisa dizer que não tem número" do
+    { "RUA A SN" => 0, "RUA A S/N" => 0, "RUA A S?N" => 0, "RUA A S N" => 0, "RUA A S.N." => 0, "RUA A, S. N. CENTRO" => 0,
+      "Rua A Sem Numero" => 0, "RUA A" => 6, "RUA DAS NEVES" => 6, "RUA SEM NOME" => 6 }.each do |endereco, irregularidade|
+      na_maracanau { [ Titulo, Remessa, Empresa ].each(&:delete_all) }
+      importar(cidade: "Maracanaú", municipio: "2307650", endereco: endereco)
+      assert_equal irregularidade, na_maracanau { Titulo.sole.icodirregularidade }, endereco
+    end
+  end
+
   private
 
   def seq_protocolo
@@ -140,21 +149,22 @@ class RemessaImporterTest < ActiveSupport::TestCase
   end
 
   def importar(cidade:, municipio:, portador: "399", nome: "BANCO HSBC S/A", insere_rejeitado: nil, com_solidario: false,
-               endereco_solidario: "RUA B 456", vencimento: "01022026", rejeita_vencido: nil)
+               endereco_solidario: "RUA B 456", vencimento: "01022026", rejeita_vencido: nil, endereco: "RUA A 123")
     na_maracanau do
       Empresa.create!(emp_id: "1", snome: "CARTÓRIO DE TESTE", scidade: cidade, scodmunicipio: municipio,
                       binseretitulorejeitado: insere_rejeitado, brejeitavencidoumano: rejeita_vencido)
       RemessaImporter.new(filename: ARQUIVO, content: remessa(portador: portador, nome: nome, com_solidario: com_solidario,
-                                                                     endereco_solidario: endereco_solidario, vencimento: vencimento)).call
+                                                                     endereco_solidario: endereco_solidario, vencimento: vencimento, endereco: endereco)).call
     end
   end
 
-  def remessa(portador: "399", nome: "BANCO HSBC S/A", com_solidario: false, endereco_solidario: "RUA B 456", vencimento: "01022026")
+  def remessa(portador: "399", nome: "BANCO HSBC S/A", com_solidario: false, endereco_solidario: "RUA B 456", vencimento: "01022026",
+              endereco: "RUA A 123")
     header = linha("0", portador, { 5 => nome, 72 => "0001", 76 => "0000", 80 => "0001", 597 => "0001" })
     titulo = linha("1", portador, {
       20 => "CEDENTE LTDA", 65 => "SACADOR LTDA", 110 => "11222333000181", 214 => "DM", 217 => "123",
       228 => "01012026", 236 => vencimento, 247 => "00000000010000", 275 => "MARACANAU", 297 => "1",
-      298 => "FULANO DE TAL", 343 => "002", 346 => "00000000000191", 371 => "RUA A 123", 416 => "61900000",
+      298 => "FULANO DE TAL", 343 => "002", 346 => "00000000000191", 371 => endereco, 416 => "61900000",
       424 => "MARACANAU", 444 => "CE", 597 => "0002"
     })
     solidario = titulo.dup
