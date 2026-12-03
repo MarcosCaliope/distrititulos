@@ -10,6 +10,10 @@
 # distribuição é herdado da distribuição anterior mais recente para a mesma combinação
 # cartório/distribuidor/faixa, para não reiniciar o round-robin a cada dia.
 #
+# Funciona com um distribuidor só, como nas empresas vindas do SIAC (a própria
+# empresa é o distribuidor "1"): a grade fica 1 × cartórios × faixas e o sorteio
+# escolhe só o cartório. Ver docs/distribuicao_titulos.md.
+#
 # Só participam cad_distribuidor com participa_sorteio = true e cad_protesto com
 # ativa_sc_titulos = true — o cadastro pode ter mais distribuidores/cartórios do que os
 # habilitados a participar do sorteio (no formulário legado essa regra era um dis_id < "3"

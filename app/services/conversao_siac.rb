@@ -107,8 +107,9 @@ class ConversaoSiac
   def converter_cartorios
     cartorios = staging("tblcartorios", ordem: "icodigo::int")
     inserir("cad_protesto", cartorios.map do |c|
+      # Os cartórios do SIAC participam do sorteio, menos os eventuais (seventual = "S").
       { "pro_id" => texto(c["icodigo"]), "pro_cartorio" => c["snome"], "pro_oficial" => c["soficial"],
-        "pro_fone" => c["sfone"], "pro_email" => "" }
+        "pro_fone" => c["sfone"], "pro_email" => "", "ativa_sc_titulos" => texto(c["seventual"]) != "S" }
     end)
     inserir("cad_distribuidor", [ { "dis_id" => DISTRIBUIDOR, "dis_cartorio" => staging("tblempresa").first["snomeempresa"],
                                     "participa_sorteio" => true } ])
@@ -239,7 +240,13 @@ class ConversaoSiac
 
   # --- Títulos e o que depende deles -----------------------------------------
 
+  # Distribuído: <cartório><distribuidor><código com 8 dígitos>, como grava o
+  # DistribuicaoTitulos. Sem cartório (nunca distribuído ou irregular): o código
+  # cru, como o protocolo de um título pendente do app, para que a distribuição
+  # e o desfazer tratem o título como os outros.
   def protocolo(icodigo, cartorio)
+    return texto(icodigo) if cartorio == "0"
+
     "#{cartorio}#{DISTRIBUIDOR}#{texto(icodigo).rjust(8, '0')}"
   end
 

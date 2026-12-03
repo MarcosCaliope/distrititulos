@@ -43,7 +43,9 @@ class DesfazerDistribuicao
     cartorio = titulo.cartorio
     distribuidor = titulo.oficio
     faixa = Faixa.where("climiteinferior <= :v AND climitesuperior >= :v", v: titulo.valor).first
-    protocolo_original = remover_prefixo(titulo.protocolo)
+    # Título sem cartório não recebeu o prefixo do sorteio (ex.: os irregulares
+    # convertidos do SIAC com data de distribuição e sem cartório).
+    protocolo_original = cartorio.present? ? remover_prefixo(titulo.protocolo) : titulo.protocolo
 
     DevedorSolidario.where(protocolo: titulo.protocolo).update_all(protocolo: protocolo_original)
     titulo.update!(protocolo: protocolo_original, cartorio: nil, oficio: nil, dat_dist: nil)
