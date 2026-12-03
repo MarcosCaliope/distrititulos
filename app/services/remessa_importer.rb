@@ -107,6 +107,7 @@ class RemessaImporter
     falha!("Importação falhou - Empresa não cadastrada. Cadastre a Empresa antes de importar remessas") unless empresa
     @empresa_fortaleza = empresa.scodmunicipio == CODMUNICIPIO_EMPRESA_COD_APR_PROPRIO
     @insere_rejeitado = empresa.binseretitulorejeitado != false
+    @rejeita_vencido_um_ano = empresa.brejeitavencidoumano
     @cidade_empresa = I18n.transliterate(empresa.scidade.to_s).strip.upcase.presence || CIDADE_EMPRESA
 
     apresentante = resolver_apresentante(codigo_compensacao, header)
@@ -461,6 +462,11 @@ class RemessaImporter
       marcar.call(1, "Data de vencimento maior que apresentação. Titulo Marcado como Irregular")
     elsif dt_emissao > dt_vencto
       marcar.call(1, "Data de Emissao maior que vencimento. Titulo Marcado como Irregular")
+    end
+
+    # Opção da empresa, como no SIAC. Título à vista não tem vencimento próprio e fica de fora.
+    if @rejeita_vencido_um_ano && campo(linha, 236, 8) != "99999999" && dt_vencto < 1.year.ago.to_date
+      marcar.call(50, "Titulo vencido há mais de 1 ano, Marcado como Irregular")
     end
 
     nome_devedor = campo(linha, 298, 45).strip

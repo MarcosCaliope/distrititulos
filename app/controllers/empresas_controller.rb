@@ -51,7 +51,7 @@ class EmpresasController < ApplicationController
       :emp_id, :snome, :sfantasia, :sendereco, :sbairro, :scidade, :sestado, :scep, :scnpj,
       :sfone, :semail, :sweb, :snomeresponsavel, :scpfresponsavel, :snomesubstituto,
       :spathlogo, :inooficio, :stitulo, :spatharquivos, :imodeloctd, :snolivro, :ifolha,
-      :iqtdefolhas, :iqtdetitulosporfolha, :binseretitulorejeitado, :scodmunicipio,
+      :iqtdefolhas, :iqtdetitulosporfolha, :binseretitulorejeitado, :brejeitavencidoumano, :scodmunicipio,
       :bselodigital, :spathdeposito, :spathdepositodistribuidor, :spathprocessados,
       :spathconfirmados, :iquantidadetitporremessa, :stipotitpadraodev,
       :sapresentanteeventual, :ssmtphost, :ismtpporta, :ssmtpusuario, :ssmtpsenha,
