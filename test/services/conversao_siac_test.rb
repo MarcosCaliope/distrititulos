@@ -9,8 +9,8 @@ class ConversaoSiacTest < ActiveSupport::TestCase
     na_maracanau do
       criar_staging("tblempresa", %w[snomeempresa sfantasia scodmunicipio inooficio slivro],
                     [ [ "CARTÓRIO ALBUQUERQUE", "ALBUQUERQUE", "2307650", "1", "21" ] ])
-      criar_staging("tblcartorios", %w[icodigo snome soficial sfone],
-                    [ [ "1", "1º OFICIO DE NOTAS   ", "Gerardo", "(085)_297-2089" ], [ "2", "2º OFICIO", "Ana", nil ] ])
+      criar_staging("tblcartorios", %w[icodigo snome soficial sfone seventual],
+                    [ [ "1", "1º OFICIO DE NOTAS   ", "Gerardo", "(085)_297-2089", "N" ], [ "2", "2º OFICIO", "Ana", nil, "S" ] ])
       criar_staging("tblnaturezas", %w[icodigo sdescricao sabreviacao], [ [ "95", "CONTRATO DE LOCAÇÃO", "CLC" ] ])
       criar_staging("tblapresentantes", %w[icodigo snome icodcompensacao scodcompensacao sbanco bdistelet spermitedevedoroutrapraca],
                     [ [ "3", "BANCO HSBC S/A                ", "399", nil, "S", "1", "N" ],
@@ -42,6 +42,8 @@ class ConversaoSiacTest < ActiveSupport::TestCase
       assert_equal [ "1", "2" ], Protesto.order(:pro_id).pluck(:pro_id)
       assert_equal "1º OFICIO DE NOTAS", Protesto.find("1").pro_cartorio
       assert_equal "", Protesto.find("1").pro_email
+      assert Protesto.find("1").ativa_sc_titulos
+      assert_not Protesto.find("2").ativa_sc_titulos, "cartório eventual não participa do sorteio"
 
       # Código de compensação: o alfanumérico quando existe, senão o numérico com 3 dígitos.
       assert_equal "399", Apresentante.find("3").scodcompensacao
@@ -66,8 +68,9 @@ class ConversaoSiacTest < ActiveSupport::TestCase
       assert_equal "61900000", Titulo.find("2100000013").scepdevedor
       assert_equal "ATH", Titulo.find("2100000012").cod_apr
 
-      # Nunca distribuído (cartório 0) e sem a linha da remessa: avulso, documento do cadastro.
-      avulso = Titulo.find("0100000011")
+      # Nunca distribuído (cartório 0): protocolo cru, como um pendente do app.
+      # Sem a linha da remessa: avulso. Sem documento no título: o do cadastro.
+      avulso = Titulo.find("11")
       assert_nil avulso.cartorio
       assert_equal "G", avulso.status
       assert_equal "R2", avulso.cod_apr

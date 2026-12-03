@@ -22,12 +22,12 @@ não ser com `REFAZER=sim`. Com ele, a conversão antes apaga `tbldevedorsolidar
 | Passo | Destino | Regra |
 | --- | --- | --- |
 | Empresa | `cad_empresa` (`emp_id = "1"`) | De `tblEmpresa`; `scodmunicipio` faz o app tratar a empresa como fora de Fortaleza |
-| Cartórios | `cad_protesto`, `cad_distribuidor` | Um `cad_protesto` por cartório (`pro_id` = `iCodigo`), **sem e-mail**: preencher em Protestos antes de exportar. Um distribuidor só (`dis_id = "1"`), a própria empresa |
+| Cartórios | `cad_protesto`, `cad_distribuidor` | Um `cad_protesto` por cartório (`pro_id` = `iCodigo`), **sem e-mail**: preencher em Protestos antes de exportar. Participa do sorteio (`ativa_sc_titulos`) quem não é eventual (`sEventual <> "S"`). Um distribuidor só (`dis_id = "1"`), a própria empresa |
 | Naturezas | `cad_tipostit` | Pela sigla; siglas que faltam são criadas com o próximo código, como faz o `RemessaImporter` |
 | Apresentantes | `cad_apresenta` | `codigo` = `iCodigo`. `scodcompensacao` = `sCodCompensacao` quando preenchido, senão `iCodCompensacao` com 3 dígitos. `tipo` = `B` se `sBanco = S`, senão `E` |
 | Apresentantes órfãos | `cad_apresenta` | Código usado nos títulos que não existe mais no SIAC: um apresentante recuperado (`codigo` e compensação `R<código>`), com o nome mais frequente nos títulos dele |
 | Devedores | `cad_devedor` | Tipo 1/2/3 → `CGC`/`CPF`/`CI`; sem tipo, pelo tamanho do documento. CPF/CNPJ só com dígitos e sem zeros à esquerda, como Fortaleza grava. Documento repetido: fica o cadastro mais recente. Endereço = endereço + complemento |
-| Títulos | `cad_titulos` | Protocolo `<cartório><1><iCodigo com 8 dígitos>`. Documento do próprio título (o do cadastro só quando o título não tem). `cod_apr` = compensação do apresentante. Cartório 0 (nunca distribuído) fica vazio. Sem a linha da remessa, o título foi digitado: `status = "G"` (avulso), como em Fortaleza |
+| Títulos | `cad_titulos` | Protocolo `<cartório><1><iCodigo com 8 dígitos>`; sem cartório (nunca distribuído ou irregular), o `iCodigo` cru, como um título pendente do app. Documento do próprio título (o do cadastro só quando o título não tem). `cod_apr` = compensação do apresentante. Cartório 0 (nunca distribuído) fica vazio. Sem a linha da remessa, o título foi digitado: `status = "G"` (avulso), como em Fortaleza |
 | Devedores só do título | `cad_devedor` | Documento de título sem cadastro: criado com os dados do título |
 | Remessas | `tblremessas` | Uma linha por título com `sRegistro`. Chave (apresentante, arquivo, sequencial) repetida: fica a primeira |
 | Solidários | `tbldevedorsolidario` | Protocolo do título; os que apontam para título inexistente são descartados |

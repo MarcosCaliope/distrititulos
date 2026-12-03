@@ -73,11 +73,34 @@ gera protocolo `5208879834` (`5` + `2` + `08879834`). `tbldevedorsolidario.proto
 regravado do mesmo jeito para os devedores solidários daquele título, para continuar batendo
 com `cad_titulos.protocolo`.
 
+## Um distribuidor só (empresas vindas do SIAC)
+
+O sorteio não depende de quantos distribuidores participam. Em Fortaleza são três
+(distribuidor × cartório × faixa); nas empresas convertidas do SIAC (`docs/multiempresa.md`,
+`docs/conversao_siac.md`), o distribuidor é a própria empresa (`dis_id = "1"`), a grade fica
+1 × cartórios × faixas e o sorteio escolhe só o cartório, como o SIAC fazia. O protocolo segue o
+mesmo formato, com `1` no lugar do distribuidor.
+
+Para isso a base da empresa precisa de:
+
+- um `cad_distribuidor` com `participa_sorteio`;
+- os cartórios que recebem títulos com `cad_protesto.ativa_sc_titulos` (a conversão marca
+  todos os do SIAC que não são eventuais);
+- títulos pendentes com o protocolo cru, sem prefixo. A conversão grava assim os títulos do SIAC
+  sem cartório.
+
+A grade convertida do SIAC (`tbldistribuicao`, histórico) tem a mesma forma, então o round-robin
+continua de onde o SIAC parou. Conferido em Maracanaú em 03/12/2026, com rollback: os 27 títulos
+recebidos em 16/06/2026 foram distribuídos entre os 3 cartórios (10, 9 e 8), e o desfazer
+devolveu os protocolos originais. Testes em `test/services/distribuicao_titulos_test.rb`.
+
 ## Desfazer
 
 `DesfazerDistribuicao` reverte todos os títulos com `dat_dist` numa data: remove o prefixo
 de 2 caracteres do protocolo, tira os zeros à esquerda que sobraram do preenchimento até 8
-dígitos, e limpa `cartorio`/`oficio`/`dat_dist` (e o protocolo correspondente em
+dígitos, e limpa `cartorio`/`oficio`/`dat_dist`. Título sem cartório não tem prefixo e mantém
+o protocolo (é o caso de 11 títulos irregulares do SIAC com data de distribuição e sem
+cartório) (e o protocolo correspondente em
 `tbldevedorsolidario`). Também decrementa `iqtdetitulos` na linha da grade que tinha
 recebido aquele título.
 

@@ -90,3 +90,22 @@ que o `character` completava à direita sumiram.
 ```sql
 ALTER TABLE cad_titulos ALTER COLUMN sacador TYPE varchar(50);
 ```
+
+## 2026-12-03 — Maracanaú: cartórios ativos e protocolos dos títulos sem cartório
+
+Contexto: a primeira versão da conversão do SIAC deixou os 3 cartórios de Maracanaú sem
+`ativa_sc_titulos`, e a distribuição recusava rodar. Também deu aos 275 títulos sem cartório o
+protocolo `01<iCodigo com 8 dígitos>`, que a distribuição prefixaria de novo, passando de 10
+caracteres. A conversão foi corrigida (`docs/conversao_siac.md`). Na base de desenvolvimento
+`distrititulos_maracanau`, já convertida, os dados foram ajustados direto, sem converter de novo:
+
+```sql
+UPDATE cad_protesto p SET ativa_sc_titulos = (trim(coalesce(s.seventual, '')) <> 'S')
+FROM siac.tblcartorios s WHERE trim(s.icodigo) = p.pro_id;                        -- 3 linhas
+UPDATE cad_titulos SET protocolo = ltrim(substr(protocolo, 3), '0')
+WHERE cartorio IS NULL AND length(protocolo) = 10 AND protocolo LIKE '01%';        -- 275 linhas
+```
+
+Antes, foi conferido que nenhum protocolo novo colidia com um existente e que nenhum devedor
+solidário apontava para esses títulos. Uma conversão nova, em produção, já grava assim.
+
