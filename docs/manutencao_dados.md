@@ -109,3 +109,18 @@ WHERE cartorio IS NULL AND length(protocolo) = 10 AND protocolo LIKE '01%';     
 Antes, foi conferido que nenhum protocolo novo colidia com um existente e que nenhum devedor
 solidário apontava para esses títulos. Uma conversão nova, em produção, já grava assim.
 
+## 2026-12-03 — `cad_empresa.cvalordistrib`
+
+Contexto: a exportação no layout do SIAC (`docs/exportacao_titulos.md`) escreve o valor da
+distribuição da empresa (`tblEmpresa.cValorDistrib` no SIAC) em cada linha de detalhe. A coluna foi
+acrescentada ao `db/schema.rb`, e a conversão do SIAC a preenche. Nas bases existentes:
+
+```sql
+ALTER TABLE cad_empresa ADD COLUMN cvalordistrib double precision;
+-- Maracanaú (base já convertida), a partir do staging:
+UPDATE cad_empresa SET cvalordistrib = (SELECT cvalordistrib::double precision FROM siac.tblempresa LIMIT 1);
+```
+
+Aplicado em desenvolvimento em `distrititulos` (fica vazio, Fortaleza não usa) e em
+`distrititulos_maracanau` (22,77). **Falta aplicar em produção.**
+

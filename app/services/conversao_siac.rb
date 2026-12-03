@@ -97,7 +97,8 @@ class ConversaoSiac
       "snomesubstituto" => e["snomesubstituto"], "inooficio" => inteiro(e["inooficio"]), "stitulo" => e["stitulo"],
       "imodeloctd" => inteiro(e["imodeloctd"]), "snolivro" => e["slivro"], "ifolha" => inteiro(e["ifolha"]),
       "iqtdefolhas" => inteiro(e["iqtdefolhas"]), "iqtdetitulosporfolha" => inteiro(e["iqtdetitulosfolha"]),
-      "scodmunicipio" => e["scodmunicipio"], "bselodigital" => booleano(e["bselodigital"])
+      "scodmunicipio" => e["scodmunicipio"], "bselodigital" => booleano(e["bselodigital"]),
+      "cvalordistrib" => e["cvalordistrib"]&.to_f
     } ])
     informar("cad_empresa: #{texto(e['snomeempresa'])} (município #{texto(e['scodmunicipio'])}).")
   end

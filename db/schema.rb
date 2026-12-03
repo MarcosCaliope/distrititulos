@@ -140,6 +140,7 @@ ActiveRecord::Schema[8.0].define(version: 0) do
     t.string "ssmtpsenha", limit: 500
     t.string "ssmtpremetente", limit: 100
     t.boolean "bsmtptls"
+    t.float "cvalordistrib"
   end
 
   create_table "cad_especies", primary_key: "codigo", id: { type: :string, limit: 3 }, force: :cascade do |t|

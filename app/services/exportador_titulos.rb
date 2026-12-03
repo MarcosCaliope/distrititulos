@@ -25,6 +25,11 @@
 #   quando um lote gera mais de um arquivo — o passo de e-mail não filtra por dist_id, então
 #   isso não muda quais arquivos são anexados.
 # - não replica o filtro cad_bancos.bngera do modo "T" (sem equivalente em cad_apresenta hoje).
+#
+# Fora de Fortaleza (empresas vindas do SIAC, cad_empresa.scodmunicipio <> 2304400), o arquivo
+# segue o layout que o SIAC gera (frmExportaTitulos.frm do SIAC), para os cartórios dessas
+# empresas continuarem recebendo o mesmo formato. Ver "Layout do SIAC" abaixo e
+# docs/exportacao_titulos.md.
 class ExportadorTitulos
   MODOS = %w[apresentante todos avulso].freeze
 
@@ -39,6 +44,7 @@ class ExportadorTitulos
   # Sempre forçado, não vem de cad_empresa.scodmunicipio — comentário do legado: "estou
   # forçando o codigo do municipio pq a CEF não manda essa informação".
   MUNICIPIO_FORCADO = "2304400"
+  MUNICIPIO_FORTALEZA = "2304400"
   # Campo "Versão do Layout" do padrão Febraban (posição 90-92 do header) — constante da
   # própria especificação ("043Febraban.pdf", Layout Único v4.3), não um código de portador.
   VERSAO_LAYOUT = "043"
@@ -115,8 +121,9 @@ class ExportadorTitulos
     when "apresentante" then [ @codigo_apresentante ]
     when "avulso" then [ "0" ]
     when "todos"
-      Titulo.where(dat_dist: @dat_distribuicao)
-        .where.not(status: "G")
+      titulos = Titulo.where(dat_dist: @dat_distribuicao)
+      titulos = titulos.where.not(status: "G") unless layout_siac?
+      titulos
         .where.not(tipo_tit: tipo_tit_excluido)
         .where.not(cod_apr: "0")
         .distinct
@@ -131,6 +138,9 @@ class ExportadorTitulos
     base = Titulo.where(dat_dist: @dat_distribuicao, cartorio: protesto.pro_id).where.not(tipo_tit: tipo_tit_excluido)
     if modo_avulso?
       base.where(status: "G")
+    elsif layout_siac?
+      # O SIAC exporta os títulos digitados junto com os do apresentante.
+      base.where(cod_apr: cod_apr)
     else
       base.where.not(status: "G").where(cod_apr: cod_apr)
     end
@@ -154,8 +164,18 @@ class ExportadorTitulos
     lotes.each_with_index do |chunk, indice|
       @sequencial = 1
       contagens = calcular_contagens(chunk)
-      no_portador, nome_portador, no_remessa, agencia_centralizadora = dados_portador(cod_apr, apresentante, chunk.last)
-      nome_arquivo = nome_arquivo(chunk: chunk, protesto: protesto, indice: indice, no_portador: no_portador)
+      no_portador, nome_portador, no_remessa, agencia_centralizadora =
+        if layout_siac? && !modo_avulso?
+          dados_portador_siac(cod_apr, apresentante, chunk)
+        else
+          dados_portador(cod_apr, apresentante, chunk.last)
+        end
+      nome_arquivo =
+        if layout_siac? && !modo_avulso?
+          nome_arquivo_siac(cod_apr: cod_apr, apresentante: apresentante, protesto: protesto, indice: indice)
+        else
+          nome_arquivo(chunk: chunk, protesto: protesto, indice: indice, no_portador: no_portador)
+        end
 
       linhas = [ linha_header(no_portador: no_portador, nome_portador: nome_portador, no_remessa: no_remessa,
                                agencia_centralizadora: agencia_centralizadora, contagens: contagens) ]
@@ -163,18 +183,21 @@ class ExportadorTitulos
       chunk.each do |titulo|
         if modo_avulso?
           linhas.concat(linhas_avulso(titulo))
+        elsif layout_siac? && titulo.status == "G"
+          linhas << linha_digitado_siac(titulo, no_portador, apresentante)
         else
           linha = linha_detalhe(titulo, no_portador)
-          linhas << linha if linha
+          linhas << ajustar_detalhe_siac(linha, titulo, no_portador, apresentante) if linha
           DevedorSolidario.where(protocolo: titulo.protocolo).order(:isql).each do |solidario|
             linha_sol = linha_solidario(titulo, solidario)
-            linhas << linha_sol if linha_sol
+            linhas << ajustar_detalhe_siac(linha_sol, titulo, no_portador, apresentante) if linha_sol
           end
         end
       end
 
       @sequencial += 1
       linhas << linha_trailer(cod_apr: cod_apr, no_portador: no_portador, nome_portador: nome_portador, contagens: contagens)
+      linhas[0] = ajustar_header_siac(linhas[0], cod_apr, apresentante) if layout_siac? && !modo_avulso?
 
       caminho = File.join(pasta, nome_arquivo)
       File.write(caminho, linhas.join("\n") + "\n")
@@ -477,6 +500,149 @@ class ExportadorTitulos
     linha << (titulo.sefeitofalencia == "Y" || titulo.sefeitofalencia.blank? ? " " : campo_string(titulo.sefeitofalencia, 1))
     linha << (" " * 22)
     linha << @dat_distribuicao.strftime("%d%m%Y")
+    linha << campo_numerico(@sequencial, 4)
+    linha
+  end
+
+  # --- Layout do SIAC (empresas fora de Fortaleza) ---------------------------
+
+  def layout_siac?
+    @empresa.present? && @empresa.scodmunicipio.to_s.strip != MUNICIPIO_FORTALEZA
+  end
+
+  def codigo_siac(cod_apr, apresentante)
+    apresentante&.scodcompensacao.presence || cod_apr
+  end
+
+  # Portador nas linhas: o código com 3 posições se tiver até 3 caracteres e o apresentante
+  # for banco; senão "000" (GeraHeader/GeraDetalhe/GeraTrailler do SIAC).
+  def portador_siac(cod_apr, apresentante)
+    codigo = codigo_siac(cod_apr, apresentante).to_s.strip
+    return "000" unless codigo.length < 4 && apresentante&.tipo == "B"
+
+    numerico?(codigo) ? campo_numerico(codigo, 3) : campo_string(codigo, 3)
+  end
+
+  # O código completo do apresentante, com 6 posições: no fim do header, de cada detalhe e do
+  # trailer, e no nome do arquivo.
+  def codigo6_siac(cod_apr, apresentante)
+    codigo = codigo_siac(cod_apr, apresentante).to_s.strip
+    numerico?(codigo) ? campo_numerico(codigo, 6) : campo_string("000#{codigo}", 6)
+  end
+
+  # Nome do portador = nome do apresentante; número da remessa e agência centralizadora vêm da
+  # linha de header da remessa importada pelo app ou, para títulos convertidos do SIAC (que
+  # não têm o header em tblremessas), do staging siac.tbltitulos.
+  def dados_portador_siac(cod_apr, apresentante, chunk)
+    no_remessa, agencia = remessa_e_agencia_siac(cod_apr, chunk)
+    [ portador_siac(cod_apr, apresentante), campo_string(texto(apresentante&.nome.to_s[0, 40]), 40),
+      no_remessa || "0000", agencia || " " ]
+  end
+
+  def remessa_e_agencia_siac(cod_apr, chunk)
+    primeiro = chunk.first
+    header = Remessa.where(codapr: cod_apr, snomearquivotexto: primeiro.snomearquivotexto.to_s.strip).order(:isql).first&.sregistro.to_s
+    return [ campo(header, 62, 6), campo(header, 84, 6) ] if header.start_with?("0")
+
+    staging_siac(primeiro)&.values_at("numeroremessa", "sagenciacentralizadora")
+  end
+
+  def staging_siac(titulo)
+    conexao = ApplicationRecord.connection
+    return nil unless conexao.table_exists?("siac.tbltitulos")
+
+    conexao.select_one("SELECT numeroremessa, sagenciacentralizadora FROM siac.tbltitulos WHERE trim(icodigo) = #{conexao.quote(protocolo_cru(titulo))} LIMIT 1")
+  end
+
+  # O SIAC escreve o protocolo sem o prefixo de cartório e distribuidor (é o iCodigo dele).
+  def protocolo_cru(titulo)
+    protocolo = titulo.protocolo.to_s
+    (titulo.cartorio.present? && protocolo.length == 10 ? protocolo[2..] : protocolo).sub(/\A0+(?=\d)/, "")
+  end
+
+  # D + código com 6 posições + ddmm + cartório + "." + aa + "1" (ex.: D00397104083.261).
+  def nome_arquivo_siac(cod_apr:, apresentante:, protesto:, indice:)
+    "D#{codigo6_siac(cod_apr, apresentante)}#{@dat_distribuicao.strftime('%d%m')}#{protesto.pro_id}." \
+      "#{@dat_distribuicao.strftime('%y')}#{indice + 1}"
+  end
+
+  # Header: município da empresa (o de Fortaleza é forçado só lá), CNPJ e código do apresentante.
+  def ajustar_header_siac(linha, cod_apr, apresentante)
+    linha = linha.dup
+    linha[92, 7] = campo_string(@empresa.scodmunicipio, 7)
+    linha[576, 14] = campo_string(apresentante&.scnpj, 14)
+    linha[590, 6] = codigo6_siac(cod_apr, apresentante)
+    linha
+  end
+
+  # Detalhe e devedor solidário de título que veio de remessa: a linha original reaproveitada
+  # pelo layout de Fortaleza, com o que o SIAC escreve diferente.
+  def ajustar_detalhe_siac(linha, titulo, no_portador, apresentante)
+    return linha unless layout_siac?
+
+    linha = linha.dup
+    linha[1, 3] = no_portador
+    linha[447, 10] = campo_numerico(protocolo_cru(titulo), 10)
+    linha[458, 8] = (titulo.dat_dist || @dat_distribuicao).strftime("%d%m%Y")
+    linha[466, 10] = "0" * 10
+    linha[476, 1] = " "
+    linha[477, 8] = "0" * 8
+    linha[485, 2] = "  "
+    linha[507, 10] = campo_moeda(@empresa.cvalordistrib, 10)
+    linha[577, 13] = " " * 13
+    linha[590, 6] = codigo6_siac(titulo.cod_apr, apresentante)
+    linha
+  end
+
+  # Título digitado (sem linha de remessa): montado campo a campo como o GeraDetalhe do SIAC,
+  # com o que cad_titulos tem. Campos que só o SIAC guardava (agência/código do cedente, nosso
+  # número, aceite, documento do devedor) ficam em branco.
+  def linha_digitado_siac(titulo, no_portador, apresentante)
+    @sequencial += 1
+    devedor = Devedor.find_by(tipo_doc: titulo.tipo_doc, cpf_cgc: titulo.cpf_cgc)
+    tipo_doc = { "CGC" => "001", "CPF" => "002" }.fetch(titulo.tipo_doc, "003")
+    doc_sacador = numerico?(titulo.sdocsacador) ? campo_numerico(titulo.sdocsacador, 14) : "0" * 14
+    cep_sacador = numerico?(titulo.scepsacador) ? campo_numerico(titulo.scepsacador, 8) : "0" * 8
+
+    linha = +"1"
+    linha << no_portador
+    linha << (" " * 15)
+    linha << campo_string(texto(titulo.cedente.to_s[0, 45]), 45)
+    linha << campo_string(texto(titulo.sacador.to_s[0, 45]), 45)
+    linha << doc_sacador
+    linha << campo_string(texto(titulo.sendsacador), 45)
+    linha << cep_sacador
+    linha << campo_string(texto(titulo.scidsacador), 20)
+    linha << campo_string(titulo.sufsacador, 2)
+    linha << (" " * 15)
+    linha << campo_string(especie_abrevia(titulo.tipo_tit), 3)
+    linha << campo_string(titulo.num_tit.to_s[0, 11], 11)
+    linha << (titulo.dat_emissao || titulo.dat_venc)&.strftime("%d%m%Y").to_s.ljust(8)
+    linha << titulo.dat_venc&.strftime("%d%m%Y").to_s.ljust(8)
+    linha << "001"
+    linha << campo_moeda(titulo.valor, 14)
+    linha << campo_moeda(titulo.valor, 14)
+    linha << (" " * 20)
+    linha << "  1"
+    linha << campo_string(texto(titulo.devedor.to_s[0, 45]), 45)
+    linha << tipo_doc
+    linha << campo_numerico(titulo.cpf_cgc, 14)
+    linha << (" " * 11)
+    linha << campo_string(texto(titulo.senddevedor), 45)
+    linha << campo_string(limpa_numero(titulo.scepdevedor.to_s), 8)
+    linha << campo_string(texto(titulo.sciddevedor), 20)
+    linha << campo_string(titulo.sufdevedor, 2)
+    linha << campo_numerico(titulo.cartorio, 2)
+    linha << campo_numerico(protocolo_cru(titulo), 10)
+    linha << " "
+    linha << (titulo.dat_dist || @dat_distribuicao).strftime("%d%m%Y")
+    linha << ("0" * 10) << " " << ("0" * 8) << "  "
+    linha << campo_string(texto(devedor&.sbairro), 20)
+    linha << campo_moeda(@empresa.cvalordistrib, 10)
+    linha << "000000" << ("0" * 10) << "00000" << ("0" * 15) << "000" << " " << (" " * 8)
+    linha << (titulo.sefeitofalencia == "Y" || titulo.sefeitofalencia.blank? ? " " : campo_string(titulo.sefeitofalencia, 1))
+    linha << " " << ("0" * 10) << (" " * 13)
+    linha << codigo6_siac(titulo.cod_apr, apresentante)
     linha << campo_numerico(@sequencial, 4)
     linha
   end

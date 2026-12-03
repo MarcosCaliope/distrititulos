@@ -39,7 +39,10 @@ Processos (the actual business workflow):
   `ssmtpsenha` encrypted at rest via Active Record Encryption, keys in Rails credentials under
   `active_record_encryption`, generated with `bin/rails db:encryption:init` — not from static
   Rails config). E-mails are sent with `deliver_later` (see "Background jobs" below).
-  See `docs/exportacao_titulos.md`.
+  See `docs/exportacao_titulos.md`. Outside Fortaleza (`cad_empresa.scodmunicipio` <> `2304400`)
+  the file follows the layout the SIAC generates instead (portador `000` for 4+-digit codes,
+  raw protocolo, SIAC file name, digitized títulos included), verified byte-for-byte against a
+  real SIAC export; see "Layout do SIAC" in that doc.
 - **Importar tabelas** (`/importacao_tabelas`) — imports one table chosen from either legacy
   base: from `central` (read-only `CentralLegadoRecord`; Fortaleza only, `ImportadorCentral.disponivel?`),
   only rows missing here by primary key, then advances the table's sequences; from a SIAC `.mdb`
@@ -240,7 +243,9 @@ Ported from the `agetur` app (`../agetur`), adapted to one database per empresa:
   `docs/validacoes_importacao_remessas.md` — read both before touching this service, since the
   fixed-width offsets and validation order both need to stay byte-for-byte compatible with the
   legacy format. Two lookups worth knowing before changing them: the header's apresentante is
-  resolved by `cad_apresenta.scodcompensacao` (not via `cad_bancos`), and the `cod_apr` written
+  resolved by `cad_apresenta.scodcompensacao` (not via `cad_bancos`); outside Fortaleza it
+  follows the SIAC's rules instead (CENPROT `TAB` remessas by name, unknown apresentantes
+  registered on the fly; see the end of `docs/validacoes_importacao_remessas.md`), and the `cod_apr` written
   to every título depends on whether `cad_empresa.scodmunicipio` is Fortaleza-CE's IBGE code
   (`2304400`) or not, computed once per file from the header's apresentante.
   `RemessaImportsController#create` doesn't call the importer inline: it generates a UUID

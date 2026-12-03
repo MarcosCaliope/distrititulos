@@ -126,6 +126,33 @@ padrão Febraban (posição 90-92, ver seção seguinte) — o próprio número 
 `cad_empresa.scodmunicipio` — comentário do legado: "estou forçando o código do município pq a
 CEF não manda essa informação".
 
+## Layout do SIAC (empresas fora de Fortaleza)
+
+Quando `cad_empresa.scodmunicipio` não é Fortaleza (`2304400`), como nas empresas vindas do SIAC
+(`docs/multiempresa.md`), o arquivo segue o layout que o próprio SIAC gera
+(`D:\SIAC\Distribuicao\Fontes\frmExportaTitulos.frm`), para os cartórios dessas empresas
+continuarem recebendo o mesmo formato. Conferido em 03/12/2026 contra um arquivo real do SIAC
+(`D00397104083.261`, UBEASP, 04/08/2026, cartório 3): igual byte a byte, exceto a data de
+geração no header e no trailer.
+
+| Item | SIAC | Fortaleza |
+| --- | --- | --- |
+| Nome do arquivo | `D` + código do apresentante com 6 posições + ddmm + cartório + `.` + aa + `1` (`D00397104083.261`) | `D` + portador + ddmm + extensão do arquivo original |
+| Portador (pos. 2–4 de todas as linhas) | O código, se tiver até 3 caracteres e o apresentante for banco; senão `000` | Sempre o código de compensação |
+| Nome do portador (header/trailer, pos. 5–44) | Nome do apresentante | Da linha original da remessa |
+| Nº da remessa e agência centralizadora (header, pos. 62–67 e 84–89) | Do header da remessa importada; nos títulos convertidos, do staging `siac.tbltitulos` | Da linha original da remessa |
+| Município (header, pos. 93–99) | `cad_empresa.scodmunicipio` | `2304400` fixo |
+| Header, pos. 577–596 | CNPJ do apresentante (14) + código com 6 posições | Em branco |
+| Detalhe, pos. 448–457 | Protocolo sem o prefixo de cartório e distribuidor (o `iCodigo` do SIAC) | Protocolo completo |
+| Detalhe, pos. 459–487 | Data de distribuição; custas, declaração, data de ocorrência e irregularidade zeradas | Dados do título |
+| Detalhe, pos. 508–517 | Valor da distribuição, `cad_empresa.cvalordistrib` | Custas padrão |
+| Detalhe, pos. 578–596 | 13 espaços + código com 6 posições | Data de distribuição |
+| Títulos digitados (`status = "G"`) | No arquivo do apresentante, com a linha montada a partir de `cad_titulos` (campos que só o SIAC guardava ficam em branco) | Só no modo "avulso" |
+
+Os códigos de compensação com 4 ou 5 dígitos são os dos apresentantes da CENPROT, que o SIAC
+cadastra com `1000 + código` (ver `docs/validacoes_importacao_remessas.md`). Por isso o portador
+vai como `000` e o código completo no fim da linha.
+
 ## Conformidade com o layout oficial Febraban
 
 O layout de largura fixa (header/detalhe/trailer, 600 bytes/linha) é baseado no **Layout Único
