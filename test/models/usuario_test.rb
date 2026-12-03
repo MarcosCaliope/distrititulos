@@ -31,7 +31,7 @@ class UsuarioTest < ActiveSupport::TestCase
   end
 
   test "empresa precisa ter um shard configurado" do
-    empresa = Gestao::Empresa.new(nome: "Maracanaú", shard: "maracanau")
+    empresa = Gestao::Empresa.new(nome: "Sem base", shard: "inexistente")
 
     assert_not empresa.valid?
     assert empresa.errors.of_kind?(:shard, :inclusion)

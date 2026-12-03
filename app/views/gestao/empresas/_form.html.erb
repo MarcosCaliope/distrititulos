@@ -1,0 +1,37 @@
+<%= form_with model: empresa, url: empresa.persisted? ? gestao_empresa_path(empresa) : gestao_empresas_path do |f| %>
+  <% if empresa.errors.any? %>
+    <div class="alert alert-danger">
+      <ul class="mb-0">
+        <% empresa.errors.full_messages.each do |mensagem| %>
+          <li><%= mensagem %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div class="row g-3 mb-3">
+    <div class="col-md-6">
+      <%= f.label :nome, "Nome", class: "form-label" %>
+      <%= f.text_field :nome, class: "form-control" %>
+    </div>
+    <div class="col-md-3">
+      <%= f.label :shard, "Base (shard)", class: "form-label" %>
+      <%= f.select :shard, ApplicationRecord::SHARDS.keys.map(&:to_s), { include_blank: "Escolha..." }, class: "form-select" %>
+      <div class="form-text">As bases configuradas em <code>config/database.yml</code>.</div>
+    </div>
+    <div class="col-md-3 d-flex align-items-end">
+      <div class="form-check">
+        <%= f.check_box :ativa, class: "form-check-input" %>
+        <%= f.label :ativa, "Ativa", class: "form-check-label" %>
+      </div>
+    </div>
+    <div class="col-12">
+      <%= f.label :arquivo_mdb, "Arquivo .mdb do SIAC", class: "form-label" %>
+      <%= f.text_field :arquivo_mdb, class: "form-control", placeholder: LeitorMdb.caminho_padrao %>
+      <div class="form-text">Vem preenchido na importação de tabelas desta empresa. Precisa estar dentro de <code><%= LeitorMdb.diretorio_permitido %></code>.</div>
+    </div>
+  </div>
+
+  <%= f.submit "Salvar", class: "btn btn-primary" %>
+  <%= link_to "Voltar", gestao_empresas_path, class: "btn btn-outline-secondary" %>
+<% end %>

@@ -41,8 +41,9 @@ Processos (the actual business workflow):
   Rails config). E-mails are sent with `deliver_later` (see "Background jobs" below).
   See `docs/exportacao_titulos.md`.
 - **Importar tabelas** (`/importacao_tabelas`) — imports one table chosen from either legacy
-  base: from `central` (read-only `CentralLegadoRecord`), only rows missing here by primary key,
-  then advances the table's sequences; from a SIAC `.mdb` (via `mdbtools`, path restricted to
+  base: from `central` (read-only `CentralLegadoRecord`; Fortaleza only, `ImportadorCentral.disponivel?`),
+  only rows missing here by primary key, then advances the table's sequences; from a SIAC `.mdb`
+  (default path from the empresa's `arquivo_mdb`, staging in that empresa's database) (via `mdbtools`, path restricted to
   `SIAC_DADOS_DIR`), a raw copy into staging tables in a `siac` schema that the import creates
   itself, outside `db/schema.rb`. Runs as `ImportacaoTabelaJob`. See `docs/importacao_tabelas.md`.
 
@@ -76,6 +77,8 @@ bin/importmap audit                # audit JS dependencies pulled via importmap
 bin/rails db:migrate:gestao        # migrate ONLY the gestão database (never plain db:migrate, see "Database")
 bin/rails gestao:empresas          # register in gestão every shard of ApplicationRecord::SHARDS not there yet
 bin/rails gestao:criar_master EMAIL=... SENHA=... [NOME=...]   # create or promote a master user
+bin/rails empresas:criar_base SHARD=maracanau        # create a new empresa's database from db/schema.rb + reference data
+bin/rails empresas:copiar_referencias SHARD=maracanau  # copy Fortaleza's reference cadastros into empty tables
 ```
 
 CI (`.github/workflows/ci.yml`) runs `brakeman`, `importmap audit`, `rubocop`, and
@@ -112,12 +115,13 @@ The backends differ by environment:
 ## Database
 
 - **Two kinds of database**, see `config/database.yml`:
-  - `primary`: the empresa's legacy database (today only Fortaleza, `distrititulos`), schema in
-    `db/schema.rb`, no migrations. `ApplicationRecord` declares it as a shard
-    (`ApplicationRecord::SHARDS`, first entry = default shard, used by console/rake/tests), and
-    each request runs inside the logged-in empresa's shard. A second empresa (phase 2) gets its
-    own database config and `SHARDS` entry. In development `primary` has `schema_dump: false`,
-    so `db:migrate`/`db:prepare` can never overwrite `db/schema.rb` from the legacy database.
+  - One database per empresa, all with the schema in `db/schema.rb` and no migrations:
+    `primary` (Fortaleza, `distrititulos`) and `maracanau` (`distrititulos_maracanau`). Each is a
+    shard of `ApplicationRecord` (`ApplicationRecord::SHARDS`; the first, `fortaleza`, is the
+    default shard used by console/rake/tests), and each request runs inside the logged-in
+    empresa's shard. In development they have `schema_dump: false`, so `db:migrate`/`db:prepare`
+    can never overwrite `db/schema.rb` from a legacy database; a new empresa's database is
+    created with `bin/rails empresas:criar_base` (`BaseEmpresa`). See `docs/multiempresa.md`.
   - `gestao` (`distrititulos_gestao`): users and empresas, owned by Rails, migrations in
     `db/gestao_migrate`, schema in `db/gestao_schema.rb`. Models inherit `GestaoRecord`. Run
     `bin/rails db:migrate:gestao`.
@@ -132,7 +136,10 @@ The backends differ by environment:
   one-time copy of reference data (`irregularidades`, see `docs/manutencao_dados.md`). Also
   present: several standalone sequences used as column defaults for legacy tables (e.g.
   `cax_lanc_id`, `smt_devedor_id_dev`, `seq_protocolo`) that aren't tied to Rails-style
-  serial/identity columns — preserve them if you regenerate the schema dump.
+  serial/identity columns — preserve them if you regenerate the schema dump. They (plus
+  `seq_protocolo`) are created in a `DO` block, because the legacy server is Postgres 9.4, which
+  has no `CREATE SEQUENCE IF NOT EXISTS` (and no `ON CONFLICT`, so no `insert_all`/`upsert_all`;
+  use `insert_all!`).
 - Development database connection is fully env-driven (`CENTRAL_DB_NAME`, `CENTRAL_DB_HOST`,
   `CENTRAL_DB_PORT`, `CENTRAL_DB_USER`, `CENTRAL_DB_PASSWORD`), loaded from a local
   `.env.development` (not versioned, via `dotenv-rails`), with `CENTRAL_DB_NAME` defaulting to
@@ -144,7 +151,8 @@ The backends differ by environment:
   lacks those additions — never point this app at it (`CENTRAL_DB_NAME=central`): importação
   and exportação would break, and writes would land in live legacy data. Títulos the VB6
   recorded in `central` after the copy are not in `distrititulos`.
-- Test database names are fixed: `distrititulos_test` and `distrititulos_gestao_test`.
+- Test database names are fixed: `distrititulos_test`, `distrititulos_maracanau_test` and
+  `distrititulos_gestao_test`.
 - Data-only maintenance done directly on the database (not expressible as a versioned
   migration, since there are none) is logged in `docs/manutencao_dados.md` — check it before
   assuming a column's historical values are consistent.
@@ -167,7 +175,8 @@ Ported from the `agetur` app (`../agetur`), adapted to one database per empresa:
   `create`/`update`'s key) or `acesso_total`; `master` passes everything. `Permissao` builds the
   list from the routes, labels in `config/locales/permissoes.pt-BR.yml` (add one for a new
   screen). `Permissao::LIVRES` skip the check (home, Devise, troca de empresa, minha senha);
-  `Permissao::SO_MASTER` (the `usuarios` cadastro) is master-only even with `acesso_total`.
+  `Permissao::SO_MASTER` (the `usuarios` and `gestao/empresas` cadastros) is master-only even
+  with `acesso_total`. A master with no empresa chosen works in Fortaleza (the default shard).
   `ApplicationHelper#link_to` drops links to routes the user can't open, so views need no
   per-link checks.
 - I18n: `config.i18n.default_locale` is `pt-BR` only so Devise/validation messages come in

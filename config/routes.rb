@@ -12,6 +12,9 @@ Rails.application.routes.draw do
   # Login (Devise). Usuários são criados pelo master em /usuarios, não por cadastro aberto.
   devise_for :usuarios, path: "conta", path_names: { sign_in: "entrar", sign_out: "sair" }
   resources :usuarios, except: :show
+  namespace :gestao do
+    resources :empresas, except: %i[show destroy]
+  end
   patch "trocar-empresa", to: "troca_empresa#update", as: :trocar_empresa
   get "minha-senha", to: "senhas#edit", as: :minha_senha
   patch "minha-senha", to: "senhas#update"

@@ -11,6 +11,8 @@ class ImportacaoTabelasController < ApplicationController
     "mdb" => "SIAC Distribuição (arquivo .mdb)"
   }.freeze
 
+  helper_method :origens
+
   def new
     carregar_parametros
     carregar_tabelas
@@ -38,9 +40,15 @@ class ImportacaoTabelasController < ApplicationController
 
   private
 
+  # A central só para Fortaleza (ImportadorCentral.disponivel?); o .mdb para
+  # qualquer empresa, gravado no staging da base dela.
+  def origens
+    ImportadorCentral.disponivel? ? ORIGENS : ORIGENS.except("central")
+  end
+
   def carregar_parametros
-    @origem = params[:origem].presence_in(ORIGENS.keys) || "central"
-    @caminho = params[:caminho].presence || LeitorMdb.caminho_padrao
+    @origem = params[:origem].presence_in(origens.keys) || origens.keys.first
+    @caminho = params[:caminho].presence || Current.empresa&.arquivo_mdb.presence || LeitorMdb.caminho_padrao
     @tabela = params[:tabela].to_s
   end
 

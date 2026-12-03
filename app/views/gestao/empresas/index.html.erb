@@ -1,0 +1,37 @@
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="mb-0">Empresas</h1>
+  <%= link_to "Nova empresa", new_gestao_empresa_path, class: "btn btn-primary" %>
+</div>
+
+<p class="text-muted">
+  Cada empresa tem a sua própria base de dados (shard). Uma empresa nova precisa da base
+  configurada em <code>config/database.yml</code> e criada com
+  <code>bin/rails empresas:criar_base SHARD=...</code>.
+</p>
+
+<table class="table table-striped align-middle">
+  <thead>
+    <tr>
+      <th>Nome</th>
+      <th>Base (shard)</th>
+      <th>Arquivo .mdb do SIAC</th>
+      <th>Usuários</th>
+      <th>Ativa</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @empresas.each do |empresa| %>
+      <tr>
+        <td><%= empresa.nome %></td>
+        <td><code><%= empresa.shard %></code></td>
+        <td><code><%= empresa.arquivo_mdb %></code></td>
+        <td><%= empresa.usuarios.count %></td>
+        <td><%= empresa.ativa? ? "Sim" : "Não" %></td>
+        <td class="text-end">
+          <%= link_to "Editar", edit_gestao_empresa_path(empresa), class: "btn btn-sm btn-outline-primary" %>
+        </td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

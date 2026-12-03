@@ -34,6 +34,7 @@
           <%= render "layouts/empresa_atual" %>
           <span><%= current_usuario.nome %></span>
           <%= link_to "Usuários", usuarios_path, class: "link-light" %>
+          <%= link_to "Empresas", gestao_empresas_path, class: "link-light" %>
           <%= link_to "Minha senha", minha_senha_path, class: "link-light" %>
           <%= button_to "Sair", destroy_usuario_session_path, method: :delete, class: "btn btn-sm btn-outline-light", form: { data: { turbo: false } } %>
         </div>
