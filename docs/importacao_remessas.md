@@ -112,10 +112,14 @@ ambos.
 - **Linha titular**: garante o devedor em `cad_devedor` (cria se não existir, atualiza
   `sbairro` se já existir), gera `protocolo` novo via `nextval('seq_protocolo')` e insere em
   `cad_titulos`, incluindo `cedente` (posição 20) e `sacador` (posição 65), como o VB6 grava.
+  CPF/CNPJ numérico do devedor é gravado sem zeros à esquerda (o arquivo traz 14 posições), como
+  o VB6 gravava; CNPJ alfanumérico e RG ficam como vieram.
 - **Linha solidária**: reaproveita o `protocolo` da última linha titular do mesmo arquivo e
   insere em `tbldevedorsolidario`. Não passa por nenhuma crítica (só a linha titular, posição
   297 = `"1"`, é validada) e por isso nunca marca o título principal como irregular.
-- **Toda linha** (header, título, trailer): grava uma cópia em `tblremessas`.
+- **Toda linha** (header, título, trailer): grava uma cópia em `tblremessas`, com `codapr` igual
+  ao `cod_apr` gravado nos títulos (o código do apresentante em Fortaleza, o código de compensação
+  nas outras empresas): é por essa chave que a exportação acha a linha original.
 
 ## Diferença deliberada em relação ao original
 

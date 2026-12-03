@@ -210,13 +210,16 @@ class ConversaoSiac
     end
   end
 
-  # Como Fortaleza grava: CPF/CNPJ só com dígitos e sem zeros à esquerda; RG como veio.
+  # Como Fortaleza grava: CPF/CNPJ numérico sem pontuação e sem zeros à esquerda;
+  # CNPJ alfanumérico (formato novo) sem pontuação e em maiúsculas; RG como veio.
   def documento(tipo_doc, valor)
     bruto = texto(valor).to_s
     return bruto if tipo_doc == "CI"
 
-    digitos = bruto.gsub(/\D/, "").sub(/\A0+/, "")
-    digitos.presence || bruto.gsub(/\D/, "")
+    limpo = bruto.gsub(/[\s.\-\/]/, "").upcase
+    return limpo unless limpo.match?(/\A\d+\z/)
+
+    limpo.sub(/\A0+(?=\d)/, "")
   end
 
   def converter_devedores
