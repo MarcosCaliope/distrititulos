@@ -1,0 +1,32 @@
+<div class="row justify-content-center">
+  <div class="col-md-6 col-lg-5">
+    <h1 class="h3 mb-4">Minha senha</h1>
+
+    <%= form_with model: @usuario, url: minha_senha_path, method: :patch, scope: :usuario do |f| %>
+      <% if @usuario.errors.any? %>
+        <div class="alert alert-danger">
+          <ul class="mb-0">
+            <% @usuario.errors.full_messages.each do |mensagem| %>
+              <li><%= mensagem %></li>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
+
+      <div class="mb-3">
+        <%= f.label :current_password, "Senha atual", class: "form-label" %>
+        <%= f.password_field :current_password, autocomplete: "current-password", class: "form-control" %>
+      </div>
+      <div class="mb-3">
+        <%= f.label :password, "Nova senha", class: "form-label" %>
+        <%= f.password_field :password, autocomplete: "new-password", class: "form-control" %>
+      </div>
+      <div class="mb-3">
+        <%= f.label :password_confirmation, "Confirmação da nova senha", class: "form-label" %>
+        <%= f.password_field :password_confirmation, autocomplete: "new-password", class: "form-control" %>
+      </div>
+
+      <%= f.submit "Alterar senha", class: "btn btn-primary" %>
+    <% end %>
+  </div>
+</div>

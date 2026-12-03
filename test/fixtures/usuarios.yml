@@ -1,0 +1,29 @@
+# Senha de todos: senha123
+master:
+  nome: Master
+  email: master@teste.local
+  encrypted_password: <%= Devise::Encryptor.digest(Usuario, "senha123") %>
+  master: true
+
+# Só lista feriados, na empresa de Fortaleza.
+operador:
+  nome: Operador
+  email: operador@teste.local
+  encrypted_password: <%= Devise::Encryptor.digest(Usuario, "senha123") %>
+  empresa: fortaleza
+  permissoes: ["feriados#index"]
+
+# Todas as telas, mas sem empresa.
+sem_empresa:
+  nome: Sem empresa
+  email: sem.empresa@teste.local
+  encrypted_password: <%= Devise::Encryptor.digest(Usuario, "senha123") %>
+  acesso_total: true
+
+inativo:
+  nome: Inativo
+  email: inativo@teste.local
+  encrypted_password: <%= Devise::Encryptor.digest(Usuario, "senha123") %>
+  empresa: fortaleza
+  acesso_total: true
+  ativo: false

@@ -1,0 +1,12 @@
+<%# A empresa em cuja base a página roda. O master, ou quem tem todas as
+    empresas, pode trocar. %>
+<% if escolhe_empresa? %>
+  <%= form_with url: trocar_empresa_path, method: :patch, class: "d-flex align-items-center gap-2" do %>
+    <%= label_tag :empresa_id, "Empresa:", class: "mb-0" %>
+    <%= select_tag :empresa_id, options_from_collection_for_select(current_usuario.empresas_permitidas, :id, :nome, empresa_atual&.id),
+          class: "form-select form-select-sm" %>
+    <%= submit_tag "Trocar", name: nil, class: "btn btn-sm btn-outline-light" %>
+  <% end %>
+<% else %>
+  <span>Empresa: <%= empresa_atual&.nome || "nenhuma" %></span>
+<% end %>

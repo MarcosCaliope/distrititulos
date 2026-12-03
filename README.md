@@ -61,6 +61,20 @@ A conexão de desenvolvimento é via variáveis de ambiente (`CENTRAL_DB_*`), ca
 `.env.development` local (não versionado) via `dotenv-rails`. Ver `CLAUDE.md` para os
 detalhes de configuração deste ambiente específico.
 
+### Login e empresas
+
+Toda tela exige login (`/conta/entrar`). Usuários e empresas ficam numa base própria, a de
+gestão (`distrititulos_gestao`); os dados de cada empresa ficam na base dela. Na primeira vez:
+
+```bash
+bin/rails db:prepare                # cria a base de gestão (a base da empresa já existe)
+bin/rails gestao:empresas           # cadastra as empresas configuradas (hoje, Fortaleza)
+bin/rails gestao:criar_master EMAIL=voce@exemplo.com SENHA=...   # primeiro usuário master
+```
+
+O master acessa todas as empresas e telas e cadastra os demais usuários em "Usuários", marcando
+a empresa de cada um e as telas que pode abrir.
+
 ## Documentação adicional
 
 - `CLAUDE.md` — arquitetura e comandos, voltado para trabalhar no código (humano ou agente).
@@ -77,6 +91,7 @@ detalhes de configuração deste ambiente específico.
 - `docs/integracao_siac.md` — análise das bases Access do SIAC Distribuição
   (`distrititulos.mdb` e as de outras empresas) para importá-las neste app: mapeamento de
   tabelas, problemas nos dados e plano de carga.
+- `docs/importacao_tabelas.md` — importação de tabelas da `central` e dos `.mdb` do SIAC.
 - `docs/exportacao_titulos.md` — geração dos arquivos de exportação por cartório ×
   apresentante, registro em `tblarquivos` e envio por e-mail aos cartórios.
 

@@ -22,6 +22,11 @@ module Distrititulos
     # in config/environments, which are processed later.
     #
     # config.time_zone = "Central Time (US & Canada)"
+
+    # Mensagens do Devise e do Rails (validações) em português. As telas do app
+    # continuam com textos fixos em português, sem chaves de tradução.
+    config.i18n.default_locale = :"pt-BR"
+    config.i18n.available_locales = [ :"pt-BR", :en ]
     # config.eager_load_paths << Rails.root.join("extras")
   end
 end

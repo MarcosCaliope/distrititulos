@@ -1,0 +1,22 @@
+<div id="importacao_tabela_progress">
+  <% if state[:status] == "running" %>
+    <div class="alert alert-info">
+      Importando <%= state[:descricao] %>...
+      <% if state[:total].to_i.positive? %>
+        <%= state[:processed] %> / <%= state[:total] %> registros
+      <% end %>
+    </div>
+    <% percent = state[:total].to_i.positive? ? [ (100.0 * state[:processed] / state[:total]).round, 100 ].min : 0 %>
+    <div class="progress mb-3" style="height: 1.5rem;">
+      <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: <%= percent %>%;" aria-valuenow="<%= percent %>" aria-valuemin="0" aria-valuemax="100">
+        <%= percent %>%
+      </div>
+    </div>
+  <% elsif state[:status] == "success" %>
+    <div class="alert alert-success"><%= state[:resumo] %></div>
+  <% else %>
+    <div class="alert alert-danger">
+      A importação falhou: <%= state[:resumo] %>
+    </div>
+  <% end %>
+</div>

@@ -6,6 +6,13 @@ gem "rails", "~> 8.0.5"
 gem "propshaft"
 # Use postgresql as the database for Active Record
 gem "pg", "~> 1.1"
+# Leitura da saída do mdb-export na importação de tabelas do SIAC (fora da stdlib desde o Ruby 3.4)
+gem "csv"
+# Login de usuários (base de gestão), no mesmo modelo do app Agetur
+gem "devise"
+# Mensagens do Devise e do Rails em português
+gem "devise-i18n"
+gem "rails-i18n"
 # Use the Puma web server [https://github.com/puma/puma]
 gem "puma", ">= 5.0"
 # Use JavaScript with ESM import maps [https://github.com/rails/importmap-rails]

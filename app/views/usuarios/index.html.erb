@@ -1,0 +1,51 @@
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="mb-0">Usuários</h1>
+  <%= link_to "Novo usuário", new_usuario_path, class: "btn btn-primary" %>
+</div>
+
+<table class="table table-striped align-middle">
+  <thead>
+    <tr>
+      <th>Nome</th>
+      <th>E-mail</th>
+      <th>Empresa</th>
+      <th>Acesso</th>
+      <th>Ativo</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @usuarios.each do |usuario| %>
+      <tr>
+        <td><%= usuario.nome %></td>
+        <td><%= usuario.email %></td>
+        <td>
+          <% if usuario.master? %>
+            Todas (master)
+          <% elsif usuario.todas_empresas? %>
+            Todas
+          <% else %>
+            <%= usuario.empresa&.nome || "nenhuma" %>
+          <% end %>
+        </td>
+        <td>
+          <% if usuario.master? %>
+            Master
+          <% elsif usuario.acesso_total? %>
+            Todas as telas
+          <% else %>
+            <%= usuario.permissoes.size %> rota(s)
+          <% end %>
+        </td>
+        <td><%= usuario.ativo? ? "Sim" : "Não" %></td>
+        <td class="text-end text-nowrap">
+          <%= link_to "Editar", edit_usuario_path(usuario), class: "btn btn-sm btn-outline-primary" %>
+          <%= link_to "Copiar", new_usuario_path(copiar: usuario.id), class: "btn btn-sm btn-outline-secondary" %>
+          <% unless usuario == current_usuario %>
+            <%= link_to "Excluir", usuario, data: { turbo_method: :delete, turbo_confirm: "Excluir o usuário #{usuario.nome}?" }, class: "btn btn-sm btn-outline-danger" %>
+          <% end %>
+        </td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

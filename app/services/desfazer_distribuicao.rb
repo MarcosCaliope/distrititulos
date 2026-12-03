@@ -23,7 +23,7 @@ class DesfazerDistribuicao
   def call
     titulos_count = 0
 
-    ActiveRecord::Base.transaction do
+    ApplicationRecord.transaction do
       titulos_afetados.find_each do |titulo|
         desfazer_titulo(titulo)
         titulos_count += 1

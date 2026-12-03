@@ -1,0 +1,46 @@
+# Nomes das telas e ações no cadastro de usuários (Permissao). Uma tela nova sem
+# nome aqui aparece com o nome do controller.
+pt-BR:
+  permissoes:
+    controllers:
+      apresentantes: "Apresentantes"
+      atos: "Atos"
+      bancos: "Bancos"
+      devedor_solidarios: "Devedores solidários"
+      devedores: "Devedores"
+      distribuicoes: "Distribuição de títulos"
+      distribuidores: "Distribuidores"
+      empresas: "Empresa (dados do cartório)"
+      especies: "Espécies"
+      exportacoes: "Exportação de títulos"
+      faixas: "Faixas"
+      feriados: "Feriados"
+      importacao_tabelas: "Importar tabelas"
+      irregularidades: "Irregularidades"
+      protestos: "Protestos"
+      remessa_imports: "Importar remessa"
+      remessas: "Remessas"
+      tipo_docs: "Tipos de documento"
+      tipo_tits: "Tipos de título"
+      titulos: "Títulos"
+    acoes:
+      index: "Listar"
+      show: "Ver"
+      create: "Incluir"
+      update: "Alterar"
+      destroy: "Excluir"
+      remessas:
+        purge: "Excluir remessas por ano"
+      remessa_imports:
+        create: "Importar"
+        show: "Acompanhar importação"
+        cancel: "Cancelar uma importação"
+      importacao_tabelas:
+        create: "Importar"
+        show: "Acompanhar importação"
+      distribuicoes:
+        create: "Distribuir"
+        desfazer: "Desfazer distribuição"
+      exportacoes:
+        create: "Exportar"
+        enviar_email: "Enviar e-mail"

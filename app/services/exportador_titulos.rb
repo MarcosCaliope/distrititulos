@@ -56,7 +56,7 @@ class ExportadorTitulos
     erros = validar
     return Result.new(success: false, errors: erros, arquivos_gerados: []) if erros.any?
 
-    ActiveRecord::Base.transaction do
+    ApplicationRecord.transaction do
       codigos_apresentante.each do |cod_apr|
         apresentante = resolver_apresentante(cod_apr)
         pasta = pasta_deposito(apresentante)

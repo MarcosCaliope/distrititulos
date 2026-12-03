@@ -27,8 +27,8 @@ class TitulosController < ApplicationController
     end
 
     begin
-      ActiveRecord::Base.transaction do
-        ActiveRecord::Base.connection.execute("SET LOCAL statement_timeout = '5s'")
+      ApplicationRecord.transaction do
+        ApplicationRecord.connection.execute("SET LOCAL statement_timeout = '5s'")
         @titulos.load
       end
     rescue ActiveRecord::QueryCanceled
@@ -87,8 +87,8 @@ class TitulosController < ApplicationController
   def protocolos_com_devedor_solidario(protocolos)
     return Set.new if protocolos.empty?
 
-    ActiveRecord::Base.transaction do
-      ActiveRecord::Base.connection.execute("SET LOCAL statement_timeout = '2s'")
+    ApplicationRecord.transaction do
+      ApplicationRecord.connection.execute("SET LOCAL statement_timeout = '2s'")
       DevedorSolidario.where(protocolo: protocolos).distinct.pluck(:protocolo).to_set
     end
   rescue ActiveRecord::QueryCanceled

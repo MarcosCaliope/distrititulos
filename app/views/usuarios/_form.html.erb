@@ -1,0 +1,80 @@
+<%= form_with model: usuario do |f| %>
+  <% if usuario.errors.any? %>
+    <div class="alert alert-danger">
+      <ul class="mb-0">
+        <% usuario.errors.full_messages.each do |mensagem| %>
+          <li><%= mensagem %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div class="row g-3 mb-3">
+    <div class="col-md-6">
+      <%= f.label :nome, "Nome", class: "form-label" %>
+      <%= f.text_field :nome, class: "form-control" %>
+    </div>
+    <div class="col-md-6">
+      <%= f.label :email, "E-mail", class: "form-label" %>
+      <%= f.email_field :email, class: "form-control" %>
+    </div>
+    <div class="col-md-6">
+      <%= f.label :password, "Senha", class: "form-label" %>
+      <%= f.password_field :password, autocomplete: "new-password", class: "form-control" %>
+      <% if usuario.persisted? %>
+        <div class="form-text">Deixe em branco para manter a senha atual.</div>
+      <% end %>
+    </div>
+    <div class="col-md-6">
+      <%= f.label :password_confirmation, "Confirmação da senha", class: "form-label" %>
+      <%= f.password_field :password_confirmation, autocomplete: "new-password", class: "form-control" %>
+    </div>
+    <div class="col-md-6">
+      <%= f.label :acesso_empresa, "Empresa", class: "form-label" %>
+      <%= f.select :acesso_empresa,
+            [ [ "Nenhuma", "" ], [ "Todas as empresas (escolhe no topo da tela)", Usuario::TODAS_EMPRESAS ] ] +
+              Gestao::Empresa.order(:nome).map { |e| [ e.nome, e.id ] },
+            {}, class: "form-select" %>
+    </div>
+    <div class="col-md-6 d-flex align-items-end gap-4">
+      <div class="form-check">
+        <%= f.check_box :ativo, class: "form-check-input" %>
+        <%= f.label :ativo, "Ativo", class: "form-check-label" %>
+      </div>
+      <div class="form-check">
+        <%= f.check_box :master, class: "form-check-input" %>
+        <%= f.label :master, "Master (todas as empresas e telas, inclusive usuários)", class: "form-check-label" %>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="h5">Telas que pode abrir</h2>
+  <div class="form-check mb-3">
+    <%= f.check_box :acesso_total, class: "form-check-input" %>
+    <%= f.label :acesso_total, "Todas as telas (inclusive as criadas depois)", class: "form-check-label" %>
+  </div>
+
+  <%= hidden_field_tag "usuario[permissoes][]", "" %>
+  <div class="row g-3 mb-4">
+    <% Permissao.grupos.each do |grupo| %>
+      <div class="col-md-4">
+        <div class="card h-100">
+          <div class="card-header"><%= grupo.rotulo %></div>
+          <div class="card-body">
+            <% grupo.itens.each do |item| %>
+              <div class="form-check">
+                <%= check_box_tag "usuario[permissoes][]", item.chave, usuario.permissoes.include?(item.chave),
+                      id: "permissao_#{item.chave.parameterize(separator: '_')}", class: "form-check-input" %>
+                <%= label_tag "permissao_#{item.chave.parameterize(separator: '_')}", item.rotulo,
+                      class: "form-check-label", title: item.rotas.join("\n") %>
+              </div>
+            <% end %>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <%= f.submit "Salvar", class: "btn btn-primary" %>
+  <%= link_to "Voltar", usuarios_path, class: "btn btn-outline-secondary" %>
+<% end %>

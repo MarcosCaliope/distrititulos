@@ -34,7 +34,7 @@ class DistribuicaoTitulos
     erros = validar
     return Result.new(success: false, errors: erros, titulos_distribuidos_count: 0) if erros.any?
 
-    ActiveRecord::Base.transaction do
+    ApplicationRecord.transaction do
       criar_grade_se_necessaria
       distribuir_titulos
     end

@@ -35,7 +35,7 @@ class RemessaImporter
   end
 
   def call
-    ActiveRecord::Base.transaction do
+    ApplicationRecord.transaction do
       linhas = parse_linhas
       @total_linhas = linhas.size
       validar_estrutura!(linhas)
@@ -230,7 +230,7 @@ class RemessaImporter
 
     devedor = garantir_devedor(tipo_doc_devedor, doc_devedor, linha)
 
-    protocolo = ActiveRecord::Base.connection.select_value("SELECT nextval('seq_protocolo')").to_s
+    protocolo = ApplicationRecord.connection.select_value("SELECT nextval('seq_protocolo')").to_s
 
     Titulo.create!(
       tipo_doc: tipo_doc_devedor,
